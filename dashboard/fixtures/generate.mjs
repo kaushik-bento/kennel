@@ -49,3 +49,35 @@ const samples = Array.from({ length: 100 }, (_, i) => {
 const w = (n, d) => fs.writeFileSync(path.join(dir, `${n}.json`), JSON.stringify(d, null, 2) + "\n");
 w("meta", { anchor: iso(ANCHOR) });
 w("sessions", { sessions }); w("digest", digest); w("flags", { flags }); w("history", { samples, excluded: [{ sessionId: sessions[0].id, promptId: "prompt-x", reason: "no result" }] });
+
+// Estimate log (kennel GET /estimates): ~40 backfill + 8 live rows, the newest live ones still pending.
+const labels = ["eligibility helper refactor", "claims sync retries", "remittance date parsing", "payer settings page", "denial classifier tests",
+  "onboarding copy update", "scheduler queue migration", "EHR adapter types", "fix flaky login e2e", "add audit log export"];
+const estRows = Array.from({ length: 48 }, (_, i) => {
+  const live = i >= 40;
+  const agent = rnd() < 0.7 ? "claude" : "codex";
+  const created = live ? ANCHOR - (47 - i) * 50 * 60e3 - 2 * 60e3 : ANCHOR - 8 * 86400e3 - (40 - i) * 7 * 3600e3;
+  const p50 = 10 + Math.floor(rnd() * 50); const p80 = Math.round(p50 * (1.4 + rnd() * 0.6));
+  const pending = live && i >= 45;
+  const actual = pending ? null : Math.max(2, Math.round(p50 * (0.5 + rnd() * 1.3)));
+  const sessionId = pick(sessions).id;
+  const comparables = Array.from({ length: 3 + (i % 4) }, (_, j) => ({ sessionId: pick(sessions).id, promptId: `prompt-${(i * 7 + j) % 100}`, activeMinutes: 5 + Math.floor(rnd() * 60), score: Math.round((0.9 - j * 0.1) * 100) / 100 }));
+  return { id: `est-${String(i + 1).padStart(3, "0")}`, createdAt: iso(created), source: live ? "live" : "backfill", briefHash: hex() + hex(), briefLabel: pick(labels),
+    repo: pick(repos), agent, k: comparables.length, p50Minutes: p50, p80Minutes: p80, complexity: pick(["small", "medium", "large"]), comparables,
+    sessionId: pending && i === 47 ? null : sessionId, promptId: pending && i === 47 ? null : `prompt-live-${i}`, linkedAt: pending && i === 47 ? null : iso(created + 60e3),
+    actualActiveMinutes: actual, actualWallMinutes: actual == null ? null : Math.round(actual * 1.3), actualStatus: pending ? (i === 46 ? "running" : null) : "completed",
+    actualAt: actual == null ? null : iso(created + actual * 1.3 * 60e3), errorMinutes: actual == null ? null : actual - p50,
+    absErrorMinutes: actual == null ? null : Math.abs(actual - p50), withinP80: actual == null ? null : actual <= p80 };
+});
+const med = (a) => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y); const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+const mean = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);
+const r1 = (v) => (v == null ? null : Math.round(v * 10) / 10);
+const estStats = (rows) => {
+  const done = rows.filter((r) => r.actualActiveMinutes != null);
+  return { count: rows.length, withActual: done.length, medianAbsErrorMinutes: r1(med(done.map((r) => r.absErrorMinutes))),
+    meanAbsErrorMinutes: r1(mean(done.map((r) => r.absErrorMinutes))), meanErrorMinutes: r1(mean(done.map((r) => r.errorMinutes))),
+    p80Coverage: done.length ? Math.round((done.filter((r) => r.withinP80).length / done.length) * 1000) / 1000 : null,
+    medianRatio: done.length ? Math.round(med(done.map((r) => r.actualActiveMinutes / r.p50Minutes)) * 100) / 100 : null };
+};
+estRows.reverse();
+w("estimates", { rows: estRows, summary: { live: estStats(estRows.filter((r) => r.source === "live")), backfill: estStats(estRows.filter((r) => r.source === "backfill")), all: estStats(estRows) } });

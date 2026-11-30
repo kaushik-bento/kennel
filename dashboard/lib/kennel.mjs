@@ -25,23 +25,51 @@ export async function fetchKennel(env, now = Date.now()) {
     try { meta = await read("meta"); } catch {}
     return shiftFixtures({ meta, digest, sessions, flags, history }, now);
   }
+  const get = kennelGetter(env);
+  const out = {};
+  await Promise.all(Object.entries(ENDPOINTS).map(async ([k, p]) => { out[k] = await get(p); }));
+  return out;
+}
+
+function kennelGetter(env) {
   if (!env.KENNEL_URL) throw new Error("KENNEL_URL is not configured");
   const headers = { accept: "application/json" };
   if (env.KENNEL_TOKEN) headers.authorization = `Bearer ${env.KENNEL_TOKEN}`;
   if (env.CF_ACCESS_CLIENT_ID) headers["CF-Access-Client-Id"] = env.CF_ACCESS_CLIENT_ID;
   if (env.CF_ACCESS_CLIENT_SECRET) headers["CF-Access-Client-Secret"] = env.CF_ACCESS_CLIENT_SECRET;
   const base = env.KENNEL_URL.replace(/\/+$/, "");
-  const get = async (p) => {
+  return async (p) => {
     let res;
     try {
       res = await fetch(base + p, { headers, signal: AbortSignal.timeout(10_000) });
     } catch (e) {
       throw new Error(`kennel ${p.split("?")[0]} unreachable (${e?.name === "TimeoutError" ? "timeout" : "network error"})`);
     }
-    if (!res.ok) throw new Error(`kennel ${p.split("?")[0]} returned HTTP ${res.status}`);
+    if (!res.ok) {
+      const err = new Error(`kennel ${p.split("?")[0]} returned HTTP ${res.status}`);
+      err.status = res.status;
+      throw err;
+    }
     try { return await res.json(); } catch { throw new Error(`kennel ${p.split("?")[0]} returned non-JSON (auth wall?)`); }
   };
-  const out = {};
-  await Promise.all(Object.entries(ENDPOINTS).map(async ([k, p]) => { out[k] = await get(p); }));
-  return out;
+}
+
+/**
+ * Kennel's estimate log (GET /estimates). Returns the raw body, or `null` when kennel doesn't have the
+ * endpoint yet (HTTP 404, or no estimates.json in fixture mode). Other failures throw.
+ */
+export async function fetchEstimates(env, now = Date.now()) {
+  if (env.KENNEL_FIXTURE_DIR) {
+    let body, meta = {};
+    try { body = JSON.parse(await fs.readFile(path.join(env.KENNEL_FIXTURE_DIR, "estimates.json"), "utf8")); }
+    catch (e) { if (e?.code === "ENOENT") return null; throw new Error("estimates fixture unreadable"); }
+    try { meta = JSON.parse(await fs.readFile(path.join(env.KENNEL_FIXTURE_DIR, "meta.json"), "utf8")); } catch {}
+    return shiftFixtures({ meta, body }, now).body;
+  }
+  try {
+    return await kennelGetter(env)("/estimates?limit=200");
+  } catch (e) {
+    if (e?.status === 404) return null;
+    throw e;
+  }
 }

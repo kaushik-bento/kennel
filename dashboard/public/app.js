@@ -122,3 +122,45 @@ document.addEventListener("keydown", (e) => {
 });
 load();
 setInterval(load, 20000);
+
+// Estimates vs actual (kennel /estimates via /api/estimates).
+const DASH = "—";
+const n1 = (v) => (typeof v === "number" && Number.isFinite(v) ? String(Math.round(v * 10) / 10) : null);
+const signed = (v) => { const s = n1(v); return s == null ? DASH : v > 0 ? `+${s}` : s; };
+const fmtWhen = (iso) => (iso && !Number.isNaN(Date.parse(iso)) ? new Date(iso).toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : DASH);
+function estSummaryLine(label, s) {
+  if (!s) return `<div><b>${label}</b>: ${DASH}</div>`;
+  const m = (v) => (n1(v) == null ? DASH : `${n1(v)} min`);
+  const pct = typeof s.p80Coverage === "number" ? `${Math.round(s.p80Coverage * 100)}%` : DASH;
+  return `<div class="num"><b>${label}</b>: ${s.count ?? DASH} estimates, ${s.withActual ?? DASH} with actual, median miss ${m(s.medianAbsErrorMinutes)}, mean miss ${m(s.meanAbsErrorMinutes)}, bias ${n1(s.meanErrorMinutes) == null ? DASH : signed(s.meanErrorMinutes) + " min"} (positive = took longer), p80 hit rate ${pct}</div>`;
+}
+function renderEstimates(j) {
+  const sum = $("est-summary"), tbl = $("est-table");
+  if (!j || j.available === false) {
+    sum.textContent = j?.message || j?.error || "Could not load estimates";
+    tbl.innerHTML = "";
+    return;
+  }
+  sum.innerHTML = estSummaryLine("Live", j.summary?.live) + estSummaryLine("Backfill", j.summary?.backfill) +
+    (j.stale ? `<div>Showing last good data. ${esc(j.error || "")}</div>` : "");
+  const rows = (j.rows || []).slice(0, 50);
+  if (!rows.length) { tbl.innerHTML = `<p class="muted">No estimates yet</p>`; return; }
+  const cell = (v) => esc(n1(v) ?? DASH);
+  tbl.innerHTML = `<table class="est"><thead><tr><th>When (ET)</th><th>Task</th><th>Repo</th><th>Agent</th><th class="r">p50</th><th class="r">p80</th><th class="r">Actual active min</th><th class="r">Miss</th><th>Within p80</th><th>Source</th></tr></thead><tbody>` +
+    rows.map((r) => {
+      const hasActual = typeof r.actualActiveMinutes === "number";
+      const actual = hasActual ? cell(r.actualActiveMinutes) : esc(r.actualStatus && r.actualStatus !== "completed" ? r.actualStatus : "pending");
+      const within = r.withinP80 === true ? "yes" : r.withinP80 === false ? "no" : DASH;
+      return `<tr class="est-row"><td class="num">${esc(fmtWhen(r.createdAt))}</td><td class="task">${esc(r.briefLabel || DASH)}</td><td>${esc(r.repo ? r.repo.split("/").pop() : DASH)}</td><td>${esc(r.agent || DASH)}</td>
+<td class="r num">${cell(r.p50Minutes)}</td><td class="r num">${cell(r.p80Minutes)}</td><td class="r num">${actual}</td><td class="r num">${hasActual ? esc(signed(r.errorMinutes)) : DASH}</td><td>${within}</td><td>${esc(r.source || DASH)}</td></tr>`;
+    }).join("") + `</tbody></table>`;
+}
+async function loadEstimates() {
+  try {
+    const r = await fetch("/api/estimates", { credentials: "same-origin" });
+    if (r.status === 401) return;
+    renderEstimates(await r.json());
+  } catch { renderEstimates({ available: false, error: "Could not reach the dashboard server" }); }
+}
+loadEstimates();
+setInterval(loadEstimates, 60000);

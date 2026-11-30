@@ -93,3 +93,78 @@ test("kennel failure: 502 without snapshot", async () => {
     assert.match((await r.json()).error, /unreachable/);
   });
 });
+
+async function login(base) {
+  const ok = await fetch(base + "/login", { method: "POST", body: "password=test-pw", headers: { "content-type": "application/x-www-form-urlencoded" }, redirect: "manual" });
+  return ok.headers.get("set-cookie").split(";")[0];
+}
+
+async function withFakeKennel(handler, fn) {
+  const http = await import("node:http");
+  const k = http.createServer(handler);
+  await new Promise((r) => k.listen(0, "127.0.0.1", r));
+  try { await fn(`http://127.0.0.1:${k.address().port}`); } finally { k.close(); }
+}
+
+test("/api/estimates: 401 without cookie, summary+rows from fixtures", async () => {
+  await withServer(ENV, async (base) => {
+    assert.equal((await fetch(base + "/api/estimates")).status, 401);
+    const r = await fetch(base + "/api/estimates", { headers: { cookie: await login(base) } });
+    assert.equal(r.status, 200);
+    const j = await r.json();
+    assert.equal(j.available, true);
+    assert.equal(j.summary.live.count, 8);
+    assert.equal(j.summary.backfill.count, 40);
+    assert.ok(j.rows.length > 0 && j.rows.length <= 50);
+    assert.equal(j.rows[0].source, "live");
+    assert.ok(j.rows.some((x) => x.actualActiveMinutes == null));
+    assert.equal(typeof j.rows.at(-1).comparables, "number");
+    const s = JSON.stringify(j);
+    for (const k of ["briefHash", "sessionId", "promptId", "SYNTHETIC PROMPT"]) assert.ok(!s.includes(k), k);
+  });
+});
+
+test("/api/estimates: kennel 404 -> graceful unavailable; workload unaffected", async () => {
+  let auth;
+  await withFakeKennel((req, res) => {
+    auth = req.headers.authorization;
+    res.writeHead(404, { "content-type": "application/json" }); res.end('{"error":"not found"}');
+  }, async (kurl) => {
+    await withServer({ ...ENV, KENNEL_FIXTURE_DIR: "", KENNEL_URL: kurl, KENNEL_TOKEN: "tok" }, async (base) => {
+      const cookie = await login(base);
+      const r = await fetch(base + "/api/estimates", { headers: { cookie } });
+      assert.equal(r.status, 200);
+      const j = await r.json();
+      assert.equal(j.available, false);
+      assert.match(j.message, /not available on kennel yet/);
+      assert.equal(auth, "Bearer tok");
+    });
+  });
+});
+
+test("/api/estimates: other kennel errors -> short message, tolerant of odd rows", async () => {
+  let status = 500;
+  await withFakeKennel((req, res) => {
+    res.writeHead(status, { "content-type": "application/json" });
+    res.end(JSON.stringify({ rows: [{ id: "a", p50Minutes: 10, actualActiveMinutes: 14 }, null, { id: "b", p50Minutes: "x" }], summary: { live: { count: 1 } } }));
+  }, async (kurl) => {
+    await withServer({ ...ENV, KENNEL_FIXTURE_DIR: "", KENNEL_URL: kurl }, async (base) => {
+      const cookie = await login(base);
+      const bad = await fetch(base + "/api/estimates", { headers: { cookie } });
+      assert.equal(bad.status, 502);
+      const bj = await bad.json();
+      assert.equal(bj.available, false);
+      assert.match(bj.error, /HTTP 500/);
+      assert.ok(!bj.error.includes(kurl));
+    });
+    status = 200;
+    await withServer({ ...ENV, KENNEL_FIXTURE_DIR: "", KENNEL_URL: kurl }, async (base) => {
+      const j = await (await fetch(base + "/api/estimates", { headers: { cookie: await login(base) } })).json();
+      assert.equal(j.rows.length, 2);
+      assert.equal(j.rows.find((x) => x.id === "a").errorMinutes, 4);
+      assert.equal(j.rows.find((x) => x.id === "b").p50Minutes, null);
+      assert.equal(j.summary.live.medianAbsErrorMinutes, null);
+      assert.equal(j.summary.backfill, null);
+    });
+  });
+});

@@ -1,0 +1,2529 @@
+{
+  "rows": [
+    {
+      "id": "est-048",
+      "createdAt": "2026-11-30T22:38:00.000Z",
+      "source": "live",
+      "briefHash": "251531ea92800caa",
+      "briefLabel": "eligibility helper refactor",
+      "repo": "BentoLabs-ai/tagohealth-site",
+      "agent": "codex",
+      "k": 6,
+      "p50Minutes": 55,
+      "p80Minutes": 93,
+      "complexity": "medium",
+      "comparables": [
+        {
+          "sessionId": "d2a75f30-ea5a-4e8f-ae4f-f579a9b20674",
+          "promptId": "prompt-29",
+          "activeMinutes": 61,
+          "score": 0.9
+        },
+        {
+          "sessionId": "a1e29dea-24ed-4750-97c9-234689c8ebff",
+          "promptId": "prompt-30",
+          "activeMinutes": 11,
+          "score": 0.8
+        },
+        {
+          "sessionId": "4c808926-8aac-433e-b911-4a78bb683c57",
+          "promptId": "prompt-31",
+          "activeMinutes": 45,
+          "score": 0.7
+        },
+        {
+          "sessionId": "c2d945fc-4682-402a-3f90-137758d00067",
+          "promptId": "prompt-32",
+          "activeMinutes": 23,
+          "score": 0.6
+        },
+        {
+          "sessionId": "5f4b806a-55db-4d65-550e-270f09664c32",
+          "promptId": "prompt-33",
+          "activeMinutes": 54,
+          "score": 0.5
+        },
+        {
+          "sessionId": "a1e29dea-24ed-4750-97c9-234689c8ebff",
+          "promptId": "prompt-34",
+          "activeMinutes": 57,
+          "score": 0.4
+        }
+      ],
+      "sessionId": null,
+      "promptId": null,
+      "linkedAt": null,
+      "actualActiveMinutes": null,
+      "actualWallMinutes": null,
+      "actualStatus": null,
+      "actualAt": null,
+      "errorMinutes": null,
+      "absErrorMinutes": null,
+      "withinP80": null
+    },
+    {
+      "id": "est-047",
+      "createdAt": "2026-11-30T21:48:00.000Z",
+      "source": "live",
+      "briefHash": "395739c48d919044",
+      "briefLabel": "payer settings page",
+      "repo": "BentoLabs-ai/tago-demo",
+      "agent": "codex",
+      "k": 5,
+      "p50Minutes": 42,
+      "p80Minutes": 75,
+      "complexity": "large",
+      "comparables": [
+        {
+          "sessionId": "cb72d794-e0a7-41c6-d1b6-13e61bb26824",
+          "promptId": "prompt-22",
+          "activeMinutes": 44,
+          "score": 0.9
+        },
+        {
+          "sessionId": "bab19534-e0ba-40f0-4603-8f8572fe8240",
+          "promptId": "prompt-23",
+          "activeMinutes": 19,
+          "score": 0.8
+        },
+        {
+          "sessionId": "bc21e6fc-55c4-4b9a-6c39-32d92bd44fcc",
+          "promptId": "prompt-24",
+          "activeMinutes": 14,
+          "score": 0.7
+        },
+        {
+          "sessionId": "eb17004c-3314-4a52-22a8-7f588d788eb0",
+          "promptId": "prompt-25",
+          "activeMinutes": 43,
+          "score": 0.6
+        },
+        {
+          "sessionId": "4c808926-8aac-433e-b911-4a78bb683c57",
+          "promptId": "prompt-26",
+          "activeMinutes": 52,
+          "score": 0.5
+        }
+      ],
+      "sessionId": "2179814c-b017-4e49-097c-e2152e0cdc82",
+      "promptId": "prompt-live-46",
+      "linkedAt": "2026-11-30T21:49:00.000Z",
+      "actualActiveMinutes": null,
+      "actualWallMinutes": null,
+      "actualStatus": "running",
+      "actualAt": null,
+      "errorMinutes": null,
+      "absErrorMinutes": null,
+      "withinP80": null
+    },
+    {
+      "id": "est-046",
+      "createdAt": "2026-11-30T20:58:00.000Z",
+      "source": "live",
+      "briefHash": "2dd650965144bf5c",
+      "briefLabel": "denial classifier tests",
+      "repo": "BentoLabs-ai/payer-portal",
+      "agent": "codex",
+      "k": 4,
+      "p50Minutes": 21,
+      "p80Minutes": 37,
+      "complexity": "medium",
+      "comparables": [
+        {
+          "sessionId": "a1e29dea-24ed-4750-97c9-234689c8ebff",
+          "promptId": "prompt-15",
+          "activeMinutes": 16,
+          "score": 0.9
+        },
+        {
+          "sessionId": "bc21e6fc-55c4-4b9a-6c39-32d92bd44fcc",
+          "promptId": "prompt-16",
+          "activeMinutes": 63,
+          "score": 0.8
+        },
+        {
+          "sessionId": "cb72d794-e0a7-41c6-d1b6-13e61bb26824",
+          "promptId": "prompt-17",
+          "activeMinutes": 27,
+          "score": 0.7
+        },
+        {
+          "sessionId": "33c48c0e-acc7-43e4-74d3-fe73ea9a6c2f",
+          "promptId": "prompt-18",
+          "activeMinutes": 52,
+          "score": 0.6
+        }
+      ],
+      "sessionId": "4c808926-8aac-433e-b911-4a78bb683c57",
+      "promptId": "prompt-live-45",
+      "linkedAt": "2026-11-30T20:59:00.000Z",
+      "actualActiveMinutes": null,
+      "actualWallMinutes": null,
+      "actualStatus": null,
+      "actualAt": null,
+      "errorMinutes": null,
+      "absErrorMinutes": null,
+      "withinP80": null
+    },
+    {
+      "id": "est-045",
+      "createdAt": "2026-11-30T20:08:00.000Z",
+      "source": "live",
+      "briefHash": "2f5910d2805f6346",
+      "briefLabel": "add audit log export",
+      "repo": "BentoLabs-ai/payer-portal",
+      "agent": "codex",
+      "k": 3,
+      "p50Minutes": 27,
+      "p80Minutes": 48,
+      "complexity": "medium",
+      "comparables": [
+        {
+          "sessionId": "d2a75f30-ea5a-4e8f-ae4f-f579a9b20674",
+          "promptId": "prompt-8",
+          "activeMinutes": 40,
+          "score": 0.9
+        },
+        {
+          "sessionId": "c2d945fc-4682-402a-3f90-137758d00067",
+          "promptId": "prompt-9",
+          "activeMinutes": 28,
+          "score": 0.8
+        },
+        {
+          "sessionId": "0fa967fc-3ae9-4cec-f96f-2705c980ecf0",
+          "promptId": "prompt-10",
+          "activeMinutes": 26,
+          "score": 0.7
+        }
+      ],
+      "sessionId": "55236a58-881a-49d3-3bb4-e8100aca7534",
+      "promptId": "prompt-live-44",
+      "linkedAt": "2026-11-30T20:09:00.000Z",
+      "actualActiveMinutes": 20,
+      "actualWallMinutes": 26,
+      "actualStatus": "completed",
+      "actualAt": "2026-11-30T20:34:00.000Z",
+      "errorMinutes": -7,
+      "absErrorMinutes": 7,
+      "withinP80": true
+    },
+    {
+      "id": "est-044",
+      "createdAt": "2026-11-30T19:18:00.000Z",
+      "source": "live",
+      "briefHash": "5b41383816d21356",
+      "briefLabel": "remittance date parsing",
+      "repo": "BentoLabs-ai/claims-engine",
+      "agent": "claude",
+      "k": 6,
+      "p50Minutes": 34,
+      "p80Minutes": 53,
+      "complexity": "medium",
+      "comparables": [
+        {
+          "sessionId": "af3c5854-a2cb-4d11-3df4-5fcda1cab539",
+          "promptId": "prompt-1",
+          "activeMinutes": 36,
+          "score": 0.9
+        },
+        {
+          "sessionId": "a30dffb8-ec0f-4056-e669-30298d5af7ff",
+          "promptId": "prompt-2",
+          "activeMinutes": 22,
+          "score": 0.8
+        },
+        {
+          "sessionId": "00039722-ebb7-44a0-35e6-bab80922885f",
+          "promptId": "prompt-3",
+          "activeMinutes": 29,
+          "score": 0.7
+        },
+        {
+          "sessionId": "4c808926-8aac-433e-b911-4a78bb683c57",
+          "promptId": "prompt-4",
+          "activeMinutes": 53,
+          "score": 0.6
+        },
+        {
+          "sessionId": "4c808926-8aac-433e-b911-4a78bb683c57",
+          "promptId": "prompt-5",
+          "activeMinutes": 28,
+          "score": 0.5
+        },
+        {
+          "sessionId": "81446192-b061-4f08-658f-b54ead244049",
+          "promptId": "prompt-6",
+          "activeMinutes": 54,
+          "score": 0.4
+        }
+      ],
+      "sessionId": "55236a58-881a-49d3-3bb4-e8100aca7534",
+      "promptId": "prompt-live-43",
+      "linkedAt": "2026-11-30T19:19:00.000Z",
+      "actualActiveMinutes": 49,
+      "actualWallMinutes": 64,
+      "actualStatus": "completed",
+      "actualAt": "2026-11-30T20:21:42.000Z",
+      "errorMinutes": 15,
+      "absErrorMinutes": 15,
+      "withinP80": true
+    },
+    {
+      "id": "est-043",
+      "createdAt": "2026-11-30T18:28:00.000Z",
+      "source": "live",
+      "briefHash": "a012692618b58fe4",
+      "briefLabel": "remittance date parsing",
+      "repo": "BentoLabs-ai/payer-portal",
+      "agent": "claude",
+      "k": 5,
+      "p50Minutes": 45,
+      "p80Minutes": 89,
+      "complexity": "medium",
+      "comparables": [
+        {
+          "sessionId": "0fa967fc-3ae9-4cec-f96f-2705c980ecf0",
+          "promptId": "prompt-94",
+          "activeMinutes": 46,
+          "score": 0.9
+        },
+        {
+          "sessionId": "0979e976-22ce-4148-1bb5-15b87a70026e",
+          "promptId": "prompt-95",
+          "activeMinutes": 23,
+          "score": 0.8
+        },
+        {
+          "sessionId": "81446192-b061-4f08-658f-b54ead244049",
+          "promptId": "prompt-96",
+          "activeMinutes": 63,
+          "score": 0.7
+        },
+        {
+          "sessionId": "81446192-b061-4f08-658f-b54ead244049",
+          "promptId": "prompt-97",
+          "activeMinutes": 43,
+          "score": 0.6
+        },
+        {
+          "sessionId": "0fa967fc-3ae9-4cec-f96f-2705c980ecf0",
+          "promptId": "prompt-98",
+          "activeMinutes": 54,
+          "score": 0.5
+        }
+      ],
+      "sessionId": "bab19534-e0ba-40f0-4603-8f8572fe8240",
+      "promptId": "prompt-live-42",
+      "linkedAt": "2026-11-30T18:29:00.000Z",
+      "actualActiveMinutes": 72,
+      "actualWallMinutes": 94,
+      "actualStatus": "completed",
+      "actualAt": "2026-11-30T20:01:36.000Z",
+      "errorMinutes": 27,
+      "absErrorMinutes": 27,
+      "withinP80": true
+    },
+    {
+      "id": "est-042",
+      "createdAt": "2026-11-30T17:38:00.000Z",
+      "source": "live",
+      "briefHash": "ba086d327f394d08",
+      "briefLabel": "onboarding copy update",
+      "repo": "BentoLabs-ai/claims-engine",
+      "agent": "claude",
+      "k": 4,
+      "p50Minutes": 40,
+      "p80Minutes": 63,
+      "complexity": "large",
+      "comparables": [
+        {
+          "sessionId": "bc21e6fc-55c4-4b9a-6c39-32d92bd44fcc",
+          "promptId": "prompt-87",
+          "activeMinutes": 18,
+          "score": 0.9
+        },
+        {
+          "sessionId": "bc21e6fc-55c4-4b9a-6c39-32d92bd44fcc",
+          "promptId": "prompt-88",
+          "activeMinutes": 31,
+          "score": 0.8
+        },
+        {
+          "sessionId": "5f4b806a-55db-4d65-550e-270f09664c32",
+          "promptId": "prompt-89",
+          "activeMinutes": 58,
+          "score": 0.7
+        },
+        {
+          "sessionId": "4c808926-8aac-433e-b911-4a78bb683c57",
+          "promptId": "prompt-90",
+          "activeMinutes": 22,
+          "score": 0.6
+        }
+      ],
+      "sessionId": "4c808926-8aac-433e-b911-4a78bb683c57",
+      "promptId": "prompt-live-41",
+      "linkedAt": "2026-11-30T17:39:00.000Z",
+      "actualActiveMinutes": 21,
+      "actualWallMinutes": 27,
+      "actualStatus": "completed",
+      "actualAt": "2026-11-30T18:05:18.000Z",
+      "errorMinutes": -19,
+      "absErrorMinutes": 19,
+      "withinP80": true
+    },
+    {
+      "id": "est-041",
+      "createdAt": "2026-11-30T16:48:00.000Z",
+      "source": "live",
+      "briefHash": "8c28dd80cee64662",
+      "briefLabel": "denial classifier tests",
+      "repo": "BentoLabs-ai/tago-demo",
+      "agent": "codex",
+      "k": 3,
+      "p50Minutes": 26,
+      "p80Minutes": 39,
+      "complexity": "large",
+      "comparables": [
+        {
+          "sessionId": "55236a58-881a-49d3-3bb4-e8100aca7534",
+          "promptId": "prompt-80",
+          "activeMinutes": 44,
+          "score": 0.9
+        },
+        {
+          "sessionId": "b001a8ca-3cf0-4e1d-3c33-5fbadcb2e4ef",
+          "promptId": "prompt-81",
+          "activeMinutes": 17,
+          "score": 0.8
+        },
+        {
+          "sessionId": "55236a58-881a-49d3-3bb4-e8100aca7534",
+          "promptId": "prompt-82",
+          "activeMinutes": 25,
+          "score": 0.7
+        }
+      ],
+      "sessionId": "5f4b806a-55db-4d65-550e-270f09664c32",
+      "promptId": "prompt-live-40",
+      "linkedAt": "2026-11-30T16:49:00.000Z",
+      "actualActiveMinutes": 29,
+      "actualWallMinutes": 38,
+      "actualStatus": "completed",
+      "actualAt": "2026-11-30T17:25:42.000Z",
+      "errorMinutes": 3,
+      "absErrorMinutes": 3,
+      "withinP80": true
+    },
+    {
+      "id": "est-040",
+      "createdAt": "2026-11-22T15:40:00.000Z",
+      "source": "backfill",
+      "briefHash": "dd07feb437e34cca",
+      "briefLabel": "claims sync retries",
+      "repo": "BentoLabs-ai/payer-portal",
+      "agent": "claude",
+      "k": 6,
+      "p50Minutes": 42,
+      "p80Minutes": 80,
+      "complexity": "large",
+      "comparables": [
+        {
+          "sessionId": "5f4b806a-55db-4d65-550e-270f09664c32",
+          "promptId": "prompt-73",
+          "activeMinutes": 22,
+          "score": 0.9
+        },
+        {
+          "sessionId": "81446192-b061-4f08-658f-b54ead244049",
+          "promptId": "prompt-74",
+          "activeMinutes": 25,
+          "score": 0.8
+        },
+        {
+          "sessionId": "a30dffb8-ec0f-4056-e669-30298d5af7ff",
+          "promptId": "prompt-75",
+          "activeMinutes": 22,
+          "score": 0.7
+        },
+        {
+          "sessionId": "af3c5854-a2cb-4d11-3df4-5fcda1cab539",
+          "promptId": "prompt-76",
+          "activeMinutes": 22,
+          "score": 0.6
+        },
+        {
+          "sessionId": "bab19534-e0ba-40f0-4603-8f8572fe8240",
+          "promptId": "prompt-77",
+          "activeMinutes": 48,
+          "score": 0.5
+        },
+        {
+          "sessionId": "5f4b806a-55db-4d65-550e-270f09664c32",
+          "promptId": "prompt-78",
+          "activeMinutes": 33,
+          "score": 0.4
+        }
+      ],
+      "sessionId": "d2a75f30-ea5a-4e8f-ae4f-f579a9b20674",
+      "promptId": "prompt-live-39",
+      "linkedAt": "2026-11-22T15:41:00.000Z",
+      "actualActiveMinutes": 47,
+      "actualWallMinutes": 61,
+      "actualStatus": "completed",
+      "actualAt": "2026-11-22T16:41:06.000Z",
+      "errorMinutes": 5,
+      "absErrorMinutes": 5,
+      "withinP80": true
+    },
+    {
+      "id": "est-039",
+      "createdAt": "2026-11-22T08:40:00.000Z",
+      "source": "backfill",
+      "briefHash": "e07c234ef5f24904",
+      "briefLabel": "add audit log export",
+      "repo": "BentoLabs-ai/payer-portal",
+      "agent": "claude",
+      "k": 5,
+      "p50Minutes": 23,
+      "p80Minutes": 37,
+      "complexity": "large",
+      "comparables": [
+        {
+          "sessionId": "3f8aeede-ba48-4e1d-65f7-3c186d2867a6",
+          "promptId": "prompt-66",
+          "activeMinutes": 52,
+          "score": 0.9
+        },
+        {
+          "sessionId": "7258e682-2a85-4a9a-858f-8fbfee5a81b9",
+          "promptId": "prompt-67",
+          "activeMinutes": 7,
+          "score": 0.8
+        },
+        {
+          "sessionId": "ec228696-ceb2-41f7-8357-ec54c0dab041",
+          "promptId": "prompt-68",
+          "activeMinutes": 15,
+          "score": 0.7
+        },
+        {
+          "sessionId": "5d8f0328-5818-4aa1-eca2-83cd871c2a61",
+          "promptId": "prompt-69",
+          "activeMinutes": 59,
+          "score": 0.6
+        },
+        {
+          "sessionId": "7258e682-2a85-4a9a-858f-8fbfee5a81b9",
+          "promptId": "prompt-70",
+          "activeMinutes": 13,
+          "score": 0.5
+        }
+      ],
+      "sessionId": "2179814c-b017-4e49-097c-e2152e0cdc82",
+      "promptId": "prompt-live-38",
+      "linkedAt": "2026-11-22T08:41:00.000Z",
+      "actualActiveMinutes": 18,
+      "actualWallMinutes": 23,
+      "actualStatus": "completed",
+      "actualAt": "2026-11-22T09:03:24.000Z",
+      "errorMinutes": -5,
+      "absErrorMinutes": 5,
+      "withinP80": true
+    },
+    {
+      "id": "est-038",
+      "createdAt": "2026-11-22T01:40:00.000Z",
+      "source": "backfill",
+      "briefHash": "68ca3548b3703fb6",
+      "briefLabel": "onboarding copy update",
+      "repo": "BentoLabs-ai/tago-demo",
+      "agent": "claude",
+      "k": 4,
+      "p50Minutes": 48,
+      "p80Minutes": 82,
+      "complexity": "large",
+      "comparables": [
+        {
+          "sessionId": "eb17004c-3314-4a52-22a8-7f588d788eb0",
+          "promptId": "prompt-59",
+          "activeMinutes": 15,
+          "score": 0.9
+        },
+        {
+          "sessionId": "5d8f0328-5818-4aa1-eca2-83cd871c2a61",
+          "promptId": "prompt-60",
+          "activeMinutes": 17,
+          "score": 0.8
+        },
+        {
+          "sessionId": "bab19534-e0ba-40f0-4603-8f8572fe8240",
+          "promptId": "prompt-61",
+          "activeMinutes": 28,
+          "score": 0.7
+        },
+        {
+          "sessionId": "4c808926-8aac-433e-b911-4a78bb683c57",
+          "promptId": "prompt-62",
+          "activeMinutes": 17,
+          "score": 0.6
+        }
+      ],
+      "sessionId": "eb17004c-3314-4a52-22a8-7f588d788eb0",
+      "promptId": "prompt-live-37",
+      "linkedAt": "2026-11-22T01:41:00.000Z",
+      "actualActiveMinutes": 82,
+      "actualWallMinutes": 107,
+      "actualStatus": "completed",
+      "actualAt": "2026-11-22T03:26:36.000Z",
+      "errorMinutes": 34,
+      "absErrorMinutes": 34,
+      "withinP80": true
+    },
+    {
+      "id": "est-037",
+      "createdAt": "2026-11-21T18:40:00.000Z",
+      "source": "backfill",
+      "briefHash": "2d2bf30ca061affe",
+      "briefLabel": "denial classifier tests",
+      "repo": "BentoLabs-ai/tago-demo",
+      "agent": "codex",
+      "k": 3,
+      "p50Minutes": 41,
+      "p80Minutes": 64,
+      "complexity": "small",
+      "comparables": [
+        {
+          "sessionId": "3f8aeede-ba48-4e1d-65f7-3c186d2867a6",
+          "promptId": "prompt-52",
+          "activeMinutes": 10,
+          "score": 0.9
+        },
+        {
+          "sessionId": "ec228696-ceb2-41f7-8357-ec54c0dab041",
+          "promptId": "prompt-53",
+          "activeMinutes": 7,
+          "score": 0.8
+        },
+        {
+          "sessionId": "357cbd80-907d-40d6-c4f8-b3614456b6cd",
+          "promptId": "prompt-54",
+          "activeMinutes": 40,
+          "score": 0.7
+        }
+      ],
+      "sessionId": "5d8f0328-5818-4aa1-eca2-83cd871c2a61",
+      "promptId": "prompt-live-36",
+      "linkedAt": "2026-11-21T18:41:00.000Z",
+      "actualActiveMinutes": 35,
+      "actualWallMinutes": 46,
+      "actualStatus": "completed",
+      "actualAt": "2026-11-21T19:25:30.000Z",
+      "errorMinutes": -6,
+      "absErrorMinutes": 6,
+      "withinP80": true
+    },
+    {
+      "id": "est-036",
+      "createdAt": "2026-11-21T11:40:00.000Z",
+      "source": "backfill",
+      "briefHash": "06d7b60c3bf0d156",
+      "briefLabel": "remittance date parsing",
+      "repo": "BentoLabs-ai/tagohealth-site",
+      "agent": "claude",
+      "k": 6,
+      "p50Minutes": 58,
+      "p80Minutes": 89,
+      "complexity": "large",
+      "comparables": [
+        {
+          "sessionId": "a1e29dea-24ed-4750-97c9-234689c8ebff",
+          "promptId": "prompt-45",
+          "activeMinutes": 46,
+          "score": 0.9
+        },
+        {
+          "sessionId": "81446192-b061-4f08-658f-b54ead244049",
+          "promptId": "prompt-46",
+          "activeMinutes": 46,
+          "score": 0.8
+        },
+        {
+          "sessionId": "eb17004c-3314-4a52-22a8-7f588d788eb0",
+          "promptId": "prompt-47",
+          "activeMinutes": 8,
+          "score": 0.7
+        },
+        {
+          "sessionId": "7258e682-2a85-4a9a-858f-8fbfee5a81b9",
+          "promptId": "prompt-48",
+          "activeMinutes": 16,
+          "score": 0.6
+        },
+        {
+          "sessionId": "bab19534-e0ba-40f0-4603-8f8572fe8240",
+          "promptId": "prompt-49",
+          "activeMinutes": 53,
+          "score": 0.5
+        },
+        {
+          "sessionId": "c2d945fc-4682-402a-3f90-137758d00067",
+          "promptId": "prompt-50",
+          "activeMinutes": 14,
+          "score": 0.4
+        }
+      ],
+      "sessionId": "af3c5854-a2cb-4d11-3df4-5fcda1cab539",
+      "promptId": "prompt-live-35",
+      "linkedAt": "2026-11-21T11:41:00.000Z",
+      "actualActiveMinutes": 30,
+      "actualWallMinutes": 39,
+      "actualStatus": "completed",
+      "actualAt": "2026-11-21T12:19:00.000Z",
+      "errorMinutes": -28,
+      "absErrorMinutes": 28,
+      "withinP80": true
+    },
+    {
+      "id": "est-035",
+      "createdAt": "2026-11-21T04:40:00.000Z",
+      "source": "backfill",
+      "briefHash": "2f89aabcf7283504",
+      "briefLabel": "denial classifier tests",
+      "repo": "BentoLabs-ai/kennel",
+      "agent": "claude",
+      "k": 5,
+      "p50Minutes": 10,
+      "p80Minutes": 20,
+      "complexity": "medium",
+      "comparables": [
+        {
+          "sessionId": "33c48c0e-acc7-43e4-74d3-fe73ea9a6c2f",
+          "promptId": "prompt-38",
+          "activeMinutes": 24,
+          "score": 0.9
+        },
+        {
+          "sessionId": "3f8aeede-ba48-4e1d-65f7-3c186d2867a6",
+          "promptId": "prompt-39",
+          "activeMinutes": 40,
+          "score": 0.8
+        },
+        {
+          "sessionId": "4c808926-8aac-433e-b911-4a78bb683c57",
+          "promptId": "prompt-40",
+          "activeMinutes": 17,
+          "score": 0.7
+        },
+        {
+          "sessionId": "ec228696-ceb2-41f7-8357-ec54c0dab041",
+          "promptId": "prompt-41",
+          "activeMinutes": 63,
+          "score": 0.6
+        },
+        {
+          "sessionId": "0fa967fc-3ae9-4cec-f96f-2705c980ecf0",
+          "promptId": "prompt-42",
+          "activeMinutes": 53,
+          "score": 0.5
+        }
+      ],
+      "sessionId": "d2a75f30-ea5a-4e8f-ae4f-f579a9b20674",
+      "promptId": "prompt-live-34",
+      "linkedAt": "2026-11-21T04:41:00.000Z",
+      "actualActiveMinutes": 16,
+      "actualWallMinutes": 21,
+      "actualStatus": "completed",
+      "actualAt": "2026-11-21T05:00:48.000Z",
+      "errorMinutes": 6,
+      "absErrorMinutes": 6,
+      "withinP80": true
+    },
+    {
+      "id": "est-034",
+      "createdAt": "2026-11-20T21:40:00.000Z",
+      "source": "backfill",
+      "briefHash": "e4024d76532bf2ec",
+      "briefLabel": "denial classifier tests",
+      "repo": "BentoLabs-ai/tago-demo",
+      "agent": "codex",
+      "k": 4,
+      "p50Minutes": 23,
+      "p80Minutes": 43,
+      "complexity": "medium",
+      "comparables": [
+        {
+          "sessionId": "eb17004c-3314-4a52-22a8-7f588d788eb0",
+          "promptId": "prompt-31",
+          "activeMinutes": 54,
+          "score": 0.9
+        },
+        {
+          "sessionId": "c2d945fc-4682-402a-3f90-137758d00067",
+          "promptId": "prompt-32",
+          "activeMinutes": 24,
+          "score": 0.8
+        },
+        {
+          "sessionId": "7258e682-2a85-4a9a-858f-8fbfee5a81b9",
+          "promptId": "prompt-33",
+          "activeMinutes": 61,
+          "score": 0.7
+        },
+        {
+          "sessionId": "d2a75f30-ea5a-4e8f-ae4f-f579a9b20674",
+          "promptId": "prompt-34",
+          "activeMinutes": 58,
+          "score": 0.6
+        }
+      ],
+      "sessionId": "ec228696-ceb2-41f7-8357-ec54c0dab041",
+      "promptId": "prompt-live-33",
+      "linkedAt": "2026-11-20T21:41:00.000Z",
+      "actualActiveMinutes": 40,
+      "actualWallMinutes": 52,
+      "actualStatus": "completed",
+      "actualAt": "2026-11-20T22:32:00.000Z",
+      "errorMinutes": 17,
+      "absErrorMinutes": 17,
+      "withinP80": true
+    },
+    {
+      "id": "est-033",
+      "createdAt": "2026-11-20T14:40:00.000Z",
+      "source": "backfill",
+      "briefHash": "8f3bd994a249cd02",
+      "briefLabel": "scheduler queue migration",
+      "repo": "BentoLabs-ai/tago-demo",
+      "agent": "codex",
+      "k": 3,
+      "p50Minutes": 23,
+      "p80Minutes": 37,
+      "complexity": "large",
+      "comparables": [
+        {
+          "sessionId": "bab19534-e0ba-40f0-4603-8f8572fe8240",
+          "promptId": "prompt-24",
+          "activeMinutes": 21,
+          "score": 0.9
+        },
+        {
+          "sessionId": "0fa967fc-3ae9-4cec-f96f-2705c980ecf0",
+          "promptId": "prompt-25",
+          "activeMinutes": 63,
+          "score": 0.8
+        },
+        {
+          "sessionId": "ec228696-ceb2-41f7-8357-ec54c0dab041",
+          "promptId": "prompt-26",
+          "activeMinutes": 42,
+          "score": 0.7
+        }
+      ],
+      "sessionId": "bab19534-e0ba-40f0-4603-8f8572fe8240",
+      "promptId": "prompt-live-32",
+      "linkedAt": "2026-11-20T14:41:00.000Z",
+      "actualActiveMinutes": 24,
+      "actualWallMinutes": 31,
+      "actualStatus": "completed",
+      "actualAt": "2026-11-20T15:11:12.000Z",
+      "errorMinutes": 1,
+      "absErrorMinutes": 1,
+      "withinP80": true
+    },
+    {
+      "id": "est-032",
+      "createdAt": "2026-11-20T07:40:00.000Z",
+      "source": "backfill",
+      "briefHash": "e35f0d947574e42a",
+      "briefLabel": "payer settings page",
+      "repo": "BentoLabs-ai/kennel",
+      "agent": "codex",
+      "k": 6,
+      "p50Minutes": 11,
+      "p80Minutes": 20,
+      "complexity": "small",
+      "comparables": [
+        {
+          "sessionId": "00039722-ebb7-44a0-35e6-bab80922885f",
+          "promptId": "prompt-17",
+          "activeMinutes": 25,
+          "score": 0.9
+        },
+        {
+          "sessionId": "7258e682-2a85-4a9a-858f-8fbfee5a81b9",
+          "promptId": "prompt-18",
+          "activeMinutes": 34,
+          "score": 0.8
+        },
+        {
+          "sessionId": "0979e976-22ce-4148-1bb5-15b87a70026e",
+          "promptId": "prompt-19",
+          "activeMinutes": 13,
+          "score": 0.7
+        },
+        {
+          "sessionId": "81446192-b061-4f08-658f-b54ead244049",
+          "promptId": "prompt-20",
+          "activeMinutes": 6,
+          "score": 0.6
+        },
+        {
+          "sessionId": "5d8f0328-5818-4aa1-eca2-83cd871c2a61",
+          "promptId": "prompt-21",
+          "activeMinutes": 42,
+          "score": 0.5
+        },
+        {
+          "sessionId": "4c808926-8aac-433e-b911-4a78bb683c57",
+          "promptId": "prompt-22",
+          "activeMinutes": 10,
+          "score": 0.4
+        }
+      ],
+      "sessionId": "eb17004c-3314-4a52-22a8-7f588d788eb0",
+      "promptId": "prompt-live-31",
+      "linkedAt": "2026-11-20T07:41:00.000Z",
+      "actualActiveMinutes": 15,
+      "actualWallMinutes": 20,
+      "actualStatus": "completed",
+      "actualAt": "2026-11-20T07:59:30.000Z",
+      "errorMinutes": 4,
+      "absErrorMinutes": 4,
+      "withinP80": true
+    },
+    {
+      "id": "est-031",
+      "createdAt": "2026-11-20T00:40:00.000Z",
+      "source": "backfill",
+      "briefHash": "98a7f9503be1417c",
+      "briefLabel": "remittance date parsing",
+      "repo": "BentoLabs-ai/payer-portal",
+      "agent": "claude",
+      "k": 5,
+      "p50Minutes": 27,
+      "p80Minutes": 39,
+      "complexity": "medium",
+      "comparables": [
+        {
+          "sessionId": "0fa967fc-3ae9-4cec-f96f-2705c980ecf0",
+          "promptId": "prompt-10",
+          "activeMinutes": 16,
+          "score": 0.9
+        },
+        {
+          "sessionId": "c2d945fc-4682-402a-3f90-137758d00067",
+          "promptId": "prompt-11",
+          "activeMinutes": 39,
+          "score": 0.8
+        },
+        {
+          "sessionId": "a1e29dea-24ed-4750-97c9-234689c8ebff",
+          "promptId": "prompt-12",
+          "activeMinutes": 17,
+          "score": 0.7
+        },
+        {
+          "sessionId": "4c808926-8aac-433e-b911-4a78bb683c57",
+          "promptId": "prompt-13",
+          "activeMinutes": 50,
+          "score": 0.6
+        },
+        {
+          "sessionId": "a1e29dea-24ed-4750-97c9-234689c8ebff",
+          "promptId": "prompt-14",
+          "activeMinutes": 6,
+          "score": 0.5
+        }
+      ],
+      "sessionId": "0fa967fc-3ae9-4cec-f96f-2705c980ecf0",
+      "promptId": "prompt-live-30",
+      "linkedAt": "2026-11-20T00:41:00.000Z",
+      "actualActiveMinutes": 39,
+      "actualWallMinutes": 51,
+      "actualStatus": "completed",
+      "actualAt": "2026-11-20T01:30:42.000Z",
+      "errorMinutes": 12,
+      "absErrorMinutes": 12,
+      "withinP80": true
+    },
+    {
+      "id": "est-030",
+      "createdAt": "2026-11-19T17:40:00.000Z",
+      "source": "backfill",
+      "briefHash": "f74cae3ccb4363fa",
+      "briefLabel": "EHR adapter types",
+      "repo": "BentoLabs-ai/payer-portal",
+      "agent": "claude",
+      "k": 4,
+      "p50Minutes": 12,
+      "p80Minutes": 17,
+      "complexity": "medium",
+      "comparables": [
+        {
+          "sessionId": "00039722-ebb7-44a0-35e6-bab80922885f",
+          "promptId": "prompt-3",
+          "activeMinutes": 28,
+          "score": 0.9
+        },
+        {
+          "sessionId": "c2d945fc-4682-402a-3f90-137758d00067",
+          "promptId": "prompt-4",
+          "activeMinutes": 23,
+          "score": 0.8
+        },
+        {
+          "sessionId": "c2d945fc-4682-402a-3f90-137758d00067",
+          "promptId": "prompt-5",
+          "activeMinutes": 47,
+          "score": 0.7
+        },
+        {
+          "sessionId": "5d8f0328-5818-4aa1-eca2-83cd871c2a61",
+          "promptId": "prompt-6",
+          "activeMinutes": 5,
+          "score": 0.6
+        }
+      ],
+      "sessionId": "2179814c-b017-4e49-097c-e2152e0cdc82",
+      "promptId": "prompt-live-29",
+      "linkedAt": "2026-11-19T17:41:00.000Z",
+      "actualActiveMinutes": 13,
+      "actualWallMinutes": 17,
+      "actualStatus": "completed",
+      "actualAt": "2026-11-19T17:56:54.000Z",
+      "errorMinutes": 1,
+      "absErrorMinutes": 1,
+      "withinP80": true
+    },
+    {
+      "id": "est-029",
+      "createdAt": "2026-11-19T10:40:00.000Z",
+      "source": "backfill",
+      "briefHash": "59390fccb13c47d6",
+      "briefLabel": "add audit log export",
+      "repo": "BentoLabs-ai/tago-demo",
+      "agent": "claude",
+      "k": 3,
+      "p50Minutes": 24,
+      "p80Minutes": 47,
+      "complexity": "large",
+      "comparables": [
+        {
+          "sessionId": "4c808926-8aac-433e-b911-4a78bb683c57",
+          "promptId": "prompt-96",
+          "activeMinutes": 62,
+          "score": 0.9
+        },
+        {
+          "sessionId": "d2a75f30-ea5a-4e8f-ae4f-f579a9b20674",
+          "promptId": "prompt-97",
+          "activeMinutes": 15,
+          "score": 0.8
+        },
+        {
+          "sessionId": "5d8f0328-5818-4aa1-eca2-83cd871c2a61",
+          "promptId": "prompt-98",
+          "activeMinutes": 12,
+          "score": 0.7
+        }
+      ],
+      "sessionId": "5d8f0328-5818-4aa1-eca2-83cd871c2a61",
+      "promptId": "prompt-live-28",
+      "linkedAt": "2026-11-19T10:41:00.000Z",
+      "actualActiveMinutes": 42,
+      "actualWallMinutes": 55,
+      "actualStatus": "completed",
+      "actualAt": "2026-11-19T11:34:36.000Z",
+      "errorMinutes": 18,
+      "absErrorMinutes": 18,
+      "withinP80": true
+    },
+    {
+      "id": "est-028",
+      "createdAt": "2026-11-19T03:40:00.000Z",
+      "source": "backfill",
+      "briefHash": "cf960b3683ba70b2",
+      "briefLabel": "remittance date parsing",
+      "repo": "BentoLabs-ai/claims-engine",
+      "agent": "claude",
+      "k": 6,
+      "p50Minutes": 36,
+      "p80Minutes": 66,
+      "complexity": "medium",
+      "comparables": [
+        {
+          "sessionId": "a1e29dea-24ed-4750-97c9-234689c8ebff",
+          "promptId": "prompt-89",
+          "activeMinutes": 52,
+          "score": 0.9
+        },
+        {
+          "sessionId": "4c808926-8aac-433e-b911-4a78bb683c57",
+          "promptId": "prompt-90",
+          "activeMinutes": 46,
+          "score": 0.8
+        },
+        {
+          "sessionId": "2179814c-b017-4e49-097c-e2152e0cdc82",
+          "promptId": "prompt-91",
+          "activeMinutes": 57,
+          "score": 0.7
+        },
+        {
+          "sessionId": "5f4b806a-55db-4d65-550e-270f09664c32",
+          "promptId": "prompt-92",
+          "activeMinutes": 34,
+          "score": 0.6
+        },
+        {
+          "sessionId": "d2a75f30-ea5a-4e8f-ae4f-f579a9b20674",
+          "promptId": "prompt-93",
+          "activeMinutes": 47,
+          "score": 0.5
+        },
+        {
+          "sessionId": "55236a58-881a-49d3-3bb4-e8100aca7534",
+          "promptId": "prompt-94",
+          "activeMinutes": 26,
+          "score": 0.4
+        }
+      ],
+      "sessionId": "0979e976-22ce-4148-1bb5-15b87a70026e",
+      "promptId": "prompt-live-27",
+      "linkedAt": "2026-11-19T03:41:00.000Z",
+      "actualActiveMinutes": 22,
+      "actualWallMinutes": 29,
+      "actualStatus": "completed",
+      "actualAt": "2026-11-19T04:08:36.000Z",
+      "errorMinutes": -14,
+      "absErrorMinutes": 14,
+      "withinP80": true
+    },
+    {
+      "id": "est-027",
+      "createdAt": "2026-11-18T20:40:00.000Z",
+      "source": "backfill",
+      "briefHash": "f6c94c8c19c0f9e8",
+      "briefLabel": "EHR adapter types",
+      "repo": "BentoLabs-ai/tagohealth-site",
+      "agent": "claude",
+      "k": 5,
+      "p50Minutes": 23,
+      "p80Minutes": 37,
+      "complexity": "small",
+      "comparables": [
+        {
+          "sessionId": "a30dffb8-ec0f-4056-e669-30298d5af7ff",
+          "promptId": "prompt-82",
+          "activeMinutes": 53,
+          "score": 0.9
+        },
+        {
+          "sessionId": "bab19534-e0ba-40f0-4603-8f8572fe8240",
+          "promptId": "prompt-83",
+          "activeMinutes": 59,
+          "score": 0.8
+        },
+        {
+          "sessionId": "c2d945fc-4682-402a-3f90-137758d00067",
+          "promptId": "prompt-84",
+          "activeMinutes": 34,
+          "score": 0.7
+        },
+        {
+          "sessionId": "33c48c0e-acc7-43e4-74d3-fe73ea9a6c2f",
+          "promptId": "prompt-85",
+          "activeMinutes": 43,
+          "score": 0.6
+        },
+        {
+          "sessionId": "d2a75f30-ea5a-4e8f-ae4f-f579a9b20674",
+          "promptId": "prompt-86",
+          "activeMinutes": 13,
+          "score": 0.5
+        }
+      ],
+      "sessionId": "357cbd80-907d-40d6-c4f8-b3614456b6cd",
+      "promptId": "prompt-live-26",
+      "linkedAt": "2026-11-18T20:41:00.000Z",
+      "actualActiveMinutes": 23,
+      "actualWallMinutes": 30,
+      "actualStatus": "completed",
+      "actualAt": "2026-11-18T21:09:54.000Z",
+      "errorMinutes": 0,
+      "absErrorMinutes": 0,
+      "withinP80": true
+    },
+    {
+      "id": "est-026",
+      "createdAt": "2026-11-18T13:40:00.000Z",
+      "source": "backfill",
+      "briefHash": "87f21cca28405780",
+      "briefLabel": "onboarding copy update",
+      "repo": "BentoLabs-ai/claims-engine",
+      "agent": "codex",
+      "k": 4,
+      "p50Minutes": 51,
+      "p80Minutes": 74,
+      "complexity": "small",
+      "comparables": [
+        {
+          "sessionId": "bc21e6fc-55c4-4b9a-6c39-32d92bd44fcc",
+          "promptId": "prompt-75",
+          "activeMinutes": 6,
+          "score": 0.9
+        },
+        {
+          "sessionId": "5f4b806a-55db-4d65-550e-270f09664c32",
+          "promptId": "prompt-76",
+          "activeMinutes": 38,
+          "score": 0.8
+        },
+        {
+          "sessionId": "2179814c-b017-4e49-097c-e2152e0cdc82",
+          "promptId": "prompt-77",
+          "activeMinutes": 5,
+          "score": 0.7
+        },
+        {
+          "sessionId": "5f4b806a-55db-4d65-550e-270f09664c32",
+          "promptId": "prompt-78",
+          "activeMinutes": 57,
+          "score": 0.6
+        }
+      ],
+      "sessionId": "d2a75f30-ea5a-4e8f-ae4f-f579a9b20674",
+      "promptId": "prompt-live-25",
+      "linkedAt": "2026-11-18T13:41:00.000Z",
+      "actualActiveMinutes": 72,
+      "actualWallMinutes": 94,
+      "actualStatus": "completed",
+      "actualAt": "2026-11-18T15:13:36.000Z",
+      "errorMinutes": 21,
+      "absErrorMinutes": 21,
+      "withinP80": true
+    },
+    {
+      "id": "est-025",
+      "createdAt": "2026-11-18T06:40:00.000Z",
+      "source": "backfill",
+      "briefHash": "60474726e790412a",
+      "briefLabel": "scheduler queue migration",
+      "repo": "BentoLabs-ai/payer-portal",
+      "agent": "claude",
+      "k": 3,
+      "p50Minutes": 40,
+      "p80Minutes": 64,
+      "complexity": "small",
+      "comparables": [
+        {
+          "sessionId": "0fa967fc-3ae9-4cec-f96f-2705c980ecf0",
+          "promptId": "prompt-68",
+          "activeMinutes": 41,
+          "score": 0.9
+        },
+        {
+          "sessionId": "2179814c-b017-4e49-097c-e2152e0cdc82",
+          "promptId": "prompt-69",
+          "activeMinutes": 52,
+          "score": 0.8
+        },
+        {
+          "sessionId": "bab19534-e0ba-40f0-4603-8f8572fe8240",
+          "promptId": "prompt-70",
+          "activeMinutes": 40,
+          "score": 0.7
+        }
+      ],
+      "sessionId": "4c808926-8aac-433e-b911-4a78bb683c57",
+      "promptId": "prompt-live-24",
+      "linkedAt": "2026-11-18T06:41:00.000Z",
+      "actualActiveMinutes": 42,
+      "actualWallMinutes": 55,
+      "actualStatus": "completed",
+      "actualAt": "2026-11-18T07:34:36.000Z",
+      "errorMinutes": 2,
+      "absErrorMinutes": 2,
+      "withinP80": true
+    },
+    {
+      "id": "est-024",
+      "createdAt": "2026-11-17T23:40:00.000Z",
+      "source": "backfill",
+      "briefHash": "c9a19ebc91bcb00e",
+      "briefLabel": "add audit log export",
+      "repo": "BentoLabs-ai/tago-demo",
+      "agent": "codex",
+      "k": 6,
+      "p50Minutes": 24,
+      "p80Minutes": 48,
+      "complexity": "large",
+      "comparables": [
+        {
+          "sessionId": "0979e976-22ce-4148-1bb5-15b87a70026e",
+          "promptId": "prompt-61",
+          "activeMinutes": 41,
+          "score": 0.9
+        },
+        {
+          "sessionId": "33c48c0e-acc7-43e4-74d3-fe73ea9a6c2f",
+          "promptId": "prompt-62",
+          "activeMinutes": 54,
+          "score": 0.8
+        },
+        {
+          "sessionId": "0979e976-22ce-4148-1bb5-15b87a70026e",
+          "promptId": "prompt-63",
+          "activeMinutes": 30,
+          "score": 0.7
+        },
+        {
+          "sessionId": "55236a58-881a-49d3-3bb4-e8100aca7534",
+          "promptId": "prompt-64",
+          "activeMinutes": 34,
+          "score": 0.6
+        },
+        {
+          "sessionId": "5d8f0328-5818-4aa1-eca2-83cd871c2a61",
+          "promptId": "prompt-65",
+          "activeMinutes": 49,
+          "score": 0.5
+        },
+        {
+          "sessionId": "3f8aeede-ba48-4e1d-65f7-3c186d2867a6",
+          "promptId": "prompt-66",
+          "activeMinutes": 27,
+          "score": 0.4
+        }
+      ],
+      "sessionId": "55236a58-881a-49d3-3bb4-e8100aca7534",
+      "promptId": "prompt-live-23",
+      "linkedAt": "2026-11-17T23:41:00.000Z",
+      "actualActiveMinutes": 18,
+      "actualWallMinutes": 23,
+      "actualStatus": "completed",
+      "actualAt": "2026-11-18T00:03:24.000Z",
+      "errorMinutes": -6,
+      "absErrorMinutes": 6,
+      "withinP80": true
+    },
+    {
+      "id": "est-023",
+      "createdAt": "2026-11-17T16:40:00.000Z",
+      "source": "backfill",
+      "briefHash": "6f0f7dde6210b2c8",
+      "briefLabel": "remittance date parsing",
+      "repo": "BentoLabs-ai/tago-demo",
+      "agent": "claude",
+      "k": 5,
+      "p50Minutes": 39,
+      "p80Minutes": 67,
+      "complexity": "medium",
+      "comparables": [
+        {
+          "sessionId": "00039722-ebb7-44a0-35e6-bab80922885f",
+          "promptId": "prompt-54",
+          "activeMinutes": 31,
+          "score": 0.9
+        },
+        {
+          "sessionId": "0979e976-22ce-4148-1bb5-15b87a70026e",
+          "promptId": "prompt-55",
+          "activeMinutes": 32,
+          "score": 0.8
+        },
+        {
+          "sessionId": "eb17004c-3314-4a52-22a8-7f588d788eb0",
+          "promptId": "prompt-56",
+          "activeMinutes": 34,
+          "score": 0.7
+        },
+        {
+          "sessionId": "af3c5854-a2cb-4d11-3df4-5fcda1cab539",
+          "promptId": "prompt-57",
+          "activeMinutes": 32,
+          "score": 0.6
+        },
+        {
+          "sessionId": "c2d945fc-4682-402a-3f90-137758d00067",
+          "promptId": "prompt-58",
+          "activeMinutes": 63,
+          "score": 0.5
+        }
+      ],
+      "sessionId": "357cbd80-907d-40d6-c4f8-b3614456b6cd",
+      "promptId": "prompt-live-22",
+      "linkedAt": "2026-11-17T16:41:00.000Z",
+      "actualActiveMinutes": 43,
+      "actualWallMinutes": 56,
+      "actualStatus": "completed",
+      "actualAt": "2026-11-17T17:35:54.000Z",
+      "errorMinutes": 4,
+      "absErrorMinutes": 4,
+      "withinP80": true
+    },
+    {
+      "id": "est-022",
+      "createdAt": "2026-11-17T09:40:00.000Z",
+      "source": "backfill",
+      "briefHash": "c11068141c215c12",
+      "briefLabel": "fix flaky login e2e",
+      "repo": "BentoLabs-ai/tago-demo",
+      "agent": "codex",
+      "k": 4,
+      "p50Minutes": 16,
+      "p80Minutes": 25,
+      "complexity": "large",
+      "comparables": [
+        {
+          "sessionId": "357cbd80-907d-40d6-c4f8-b3614456b6cd",
+          "promptId": "prompt-47",
+          "activeMinutes": 30,
+          "score": 0.9
+        },
+        {
+          "sessionId": "bc21e6fc-55c4-4b9a-6c39-32d92bd44fcc",
+          "promptId": "prompt-48",
+          "activeMinutes": 35,
+          "score": 0.8
+        },
+        {
+          "sessionId": "81446192-b061-4f08-658f-b54ead244049",
+          "promptId": "prompt-49",
+          "activeMinutes": 12,
+          "score": 0.7
+        },
+        {
+          "sessionId": "a1e29dea-24ed-4750-97c9-234689c8ebff",
+          "promptId": "prompt-50",
+          "activeMinutes": 34,
+          "score": 0.6
+        }
+      ],
+      "sessionId": "55236a58-881a-49d3-3bb4-e8100aca7534",
+      "promptId": "prompt-live-21",
+      "linkedAt": "2026-11-17T09:41:00.000Z",
+      "actualActiveMinutes": 25,
+      "actualWallMinutes": 33,
+      "actualStatus": "completed",
+      "actualAt": "2026-11-17T10:12:30.000Z",
+      "errorMinutes": 9,
+      "absErrorMinutes": 9,
+      "withinP80": true
+    },
+    {
+      "id": "est-021",
+      "createdAt": "2026-11-17T02:40:00.000Z",
+      "source": "backfill",
+      "briefHash": "7e8cff8a5adcfdee",
+      "briefLabel": "payer settings page",
+      "repo": "BentoLabs-ai/claims-engine",
+      "agent": "claude",
+      "k": 3,
+      "p50Minutes": 37,
+      "p80Minutes": 70,
+      "complexity": "medium",
+      "comparables": [
+        {
+          "sessionId": "3f8aeede-ba48-4e1d-65f7-3c186d2867a6",
+          "promptId": "prompt-40",
+          "activeMinutes": 32,
+          "score": 0.9
+        },
+        {
+          "sessionId": "b001a8ca-3cf0-4e1d-3c33-5fbadcb2e4ef",
+          "promptId": "prompt-41",
+          "activeMinutes": 25,
+          "score": 0.8
+        },
+        {
+          "sessionId": "81446192-b061-4f08-658f-b54ead244049",
+          "promptId": "prompt-42",
+          "activeMinutes": 6,
+          "score": 0.7
+        }
+      ],
+      "sessionId": "0fa967fc-3ae9-4cec-f96f-2705c980ecf0",
+      "promptId": "prompt-live-20",
+      "linkedAt": "2026-11-17T02:41:00.000Z",
+      "actualActiveMinutes": 42,
+      "actualWallMinutes": 55,
+      "actualStatus": "completed",
+      "actualAt": "2026-11-17T03:34:36.000Z",
+      "errorMinutes": 5,
+      "absErrorMinutes": 5,
+      "withinP80": true
+    },
+    {
+      "id": "est-020",
+      "createdAt": "2026-11-16T19:40:00.000Z",
+      "source": "backfill",
+      "briefHash": "09997ab23b46410a",
+      "briefLabel": "onboarding copy update",
+      "repo": "BentoLabs-ai/claims-engine",
+      "agent": "claude",
+      "k": 6,
+      "p50Minutes": 54,
+      "p80Minutes": 103,
+      "complexity": "large",
+      "comparables": [
+        {
+          "sessionId": "0fa967fc-3ae9-4cec-f96f-2705c980ecf0",
+          "promptId": "prompt-33",
+          "activeMinutes": 56,
+          "score": 0.9
+        },
+        {
+          "sessionId": "bab19534-e0ba-40f0-4603-8f8572fe8240",
+          "promptId": "prompt-34",
+          "activeMinutes": 49,
+          "score": 0.8
+        },
+        {
+          "sessionId": "a30dffb8-ec0f-4056-e669-30298d5af7ff",
+          "promptId": "prompt-35",
+          "activeMinutes": 64,
+          "score": 0.7
+        },
+        {
+          "sessionId": "55236a58-881a-49d3-3bb4-e8100aca7534",
+          "promptId": "prompt-36",
+          "activeMinutes": 56,
+          "score": 0.6
+        },
+        {
+          "sessionId": "5f4b806a-55db-4d65-550e-270f09664c32",
+          "promptId": "prompt-37",
+          "activeMinutes": 63,
+          "score": 0.5
+        },
+        {
+          "sessionId": "a1e29dea-24ed-4750-97c9-234689c8ebff",
+          "promptId": "prompt-38",
+          "activeMinutes": 34,
+          "score": 0.4
+        }
+      ],
+      "sessionId": "33c48c0e-acc7-43e4-74d3-fe73ea9a6c2f",
+      "promptId": "prompt-live-19",
+      "linkedAt": "2026-11-16T19:41:00.000Z",
+      "actualActiveMinutes": 65,
+      "actualWallMinutes": 85,
+      "actualStatus": "completed",
+      "actualAt": "2026-11-16T21:04:30.000Z",
+      "errorMinutes": 11,
+      "absErrorMinutes": 11,
+      "withinP80": true
+    },
+    {
+      "id": "est-019",
+      "createdAt": "2026-11-16T12:40:00.000Z",
+      "source": "backfill",
+      "briefHash": "b30fd89ed556c8e8",
+      "briefLabel": "remittance date parsing",
+      "repo": "BentoLabs-ai/tago-demo",
+      "agent": "claude",
+      "k": 5,
+      "p50Minutes": 57,
+      "p80Minutes": 85,
+      "complexity": "medium",
+      "comparables": [
+        {
+          "sessionId": "a30dffb8-ec0f-4056-e669-30298d5af7ff",
+          "promptId": "prompt-26",
+          "activeMinutes": 32,
+          "score": 0.9
+        },
+        {
+          "sessionId": "00039722-ebb7-44a0-35e6-bab80922885f",
+          "promptId": "prompt-27",
+          "activeMinutes": 44,
+          "score": 0.8
+        },
+        {
+          "sessionId": "af3c5854-a2cb-4d11-3df4-5fcda1cab539",
+          "promptId": "prompt-28",
+          "activeMinutes": 32,
+          "score": 0.7
+        },
+        {
+          "sessionId": "ec228696-ceb2-41f7-8357-ec54c0dab041",
+          "promptId": "prompt-29",
+          "activeMinutes": 7,
+          "score": 0.6
+        },
+        {
+          "sessionId": "bab19534-e0ba-40f0-4603-8f8572fe8240",
+          "promptId": "prompt-30",
+          "activeMinutes": 38,
+          "score": 0.5
+        }
+      ],
+      "sessionId": "81446192-b061-4f08-658f-b54ead244049",
+      "promptId": "prompt-live-18",
+      "linkedAt": "2026-11-16T12:41:00.000Z",
+      "actualActiveMinutes": 83,
+      "actualWallMinutes": 108,
+      "actualStatus": "completed",
+      "actualAt": "2026-11-16T14:27:54.000Z",
+      "errorMinutes": 26,
+      "absErrorMinutes": 26,
+      "withinP80": true
+    },
+    {
+      "id": "est-018",
+      "createdAt": "2026-11-16T05:40:00.000Z",
+      "source": "backfill",
+      "briefHash": "d1534b4eb375593e",
+      "briefLabel": "fix flaky login e2e",
+      "repo": "BentoLabs-ai/tago-demo",
+      "agent": "codex",
+      "k": 4,
+      "p50Minutes": 55,
+      "p80Minutes": 102,
+      "complexity": "medium",
+      "comparables": [
+        {
+          "sessionId": "a30dffb8-ec0f-4056-e669-30298d5af7ff",
+          "promptId": "prompt-19",
+          "activeMinutes": 46,
+          "score": 0.9
+        },
+        {
+          "sessionId": "4c808926-8aac-433e-b911-4a78bb683c57",
+          "promptId": "prompt-20",
+          "activeMinutes": 24,
+          "score": 0.8
+        },
+        {
+          "sessionId": "bc21e6fc-55c4-4b9a-6c39-32d92bd44fcc",
+          "promptId": "prompt-21",
+          "activeMinutes": 61,
+          "score": 0.7
+        },
+        {
+          "sessionId": "bc21e6fc-55c4-4b9a-6c39-32d92bd44fcc",
+          "promptId": "prompt-22",
+          "activeMinutes": 49,
+          "score": 0.6
+        }
+      ],
+      "sessionId": "2179814c-b017-4e49-097c-e2152e0cdc82",
+      "promptId": "prompt-live-17",
+      "linkedAt": "2026-11-16T05:41:00.000Z",
+      "actualActiveMinutes": 64,
+      "actualWallMinutes": 83,
+      "actualStatus": "completed",
+      "actualAt": "2026-11-16T07:03:12.000Z",
+      "errorMinutes": 9,
+      "absErrorMinutes": 9,
+      "withinP80": true
+    },
+    {
+      "id": "est-017",
+      "createdAt": "2026-11-15T22:40:00.000Z",
+      "source": "backfill",
+      "briefHash": "7a31c8305a4e05fc",
+      "briefLabel": "EHR adapter types",
+      "repo": "BentoLabs-ai/kennel",
+      "agent": "claude",
+      "k": 3,
+      "p50Minutes": 55,
+      "p80Minutes": 98,
+      "complexity": "small",
+      "comparables": [
+        {
+          "sessionId": "cb72d794-e0a7-41c6-d1b6-13e61bb26824",
+          "promptId": "prompt-12",
+          "activeMinutes": 58,
+          "score": 0.9
+        },
+        {
+          "sessionId": "eb17004c-3314-4a52-22a8-7f588d788eb0",
+          "promptId": "prompt-13",
+          "activeMinutes": 5,
+          "score": 0.8
+        },
+        {
+          "sessionId": "a30dffb8-ec0f-4056-e669-30298d5af7ff",
+          "promptId": "prompt-14",
+          "activeMinutes": 7,
+          "score": 0.7
+        }
+      ],
+      "sessionId": "bc21e6fc-55c4-4b9a-6c39-32d92bd44fcc",
+      "promptId": "prompt-live-16",
+      "linkedAt": "2026-11-15T22:41:00.000Z",
+      "actualActiveMinutes": 78,
+      "actualWallMinutes": 101,
+      "actualStatus": "completed",
+      "actualAt": "2026-11-16T00:21:24.000Z",
+      "errorMinutes": 23,
+      "absErrorMinutes": 23,
+      "withinP80": true
+    },
+    {
+      "id": "est-016",
+      "createdAt": "2026-11-15T15:40:00.000Z",
+      "source": "backfill",
+      "briefHash": "fc41d186452335cc",
+      "briefLabel": "eligibility helper refactor",
+      "repo": "BentoLabs-ai/payer-portal",
+      "agent": "claude",
+      "k": 6,
+      "p50Minutes": 59,
+      "p80Minutes": 104,
+      "complexity": "medium",
+      "comparables": [
+        {
+          "sessionId": "c2d945fc-4682-402a-3f90-137758d00067",
+          "promptId": "prompt-5",
+          "activeMinutes": 17,
+          "score": 0.9
+        },
+        {
+          "sessionId": "33c48c0e-acc7-43e4-74d3-fe73ea9a6c2f",
+          "promptId": "prompt-6",
+          "activeMinutes": 10,
+          "score": 0.8
+        },
+        {
+          "sessionId": "5d8f0328-5818-4aa1-eca2-83cd871c2a61",
+          "promptId": "prompt-7",
+          "activeMinutes": 43,
+          "score": 0.7
+        },
+        {
+          "sessionId": "55236a58-881a-49d3-3bb4-e8100aca7534",
+          "promptId": "prompt-8",
+          "activeMinutes": 61,
+          "score": 0.6
+        },
+        {
+          "sessionId": "5f4b806a-55db-4d65-550e-270f09664c32",
+          "promptId": "prompt-9",
+          "activeMinutes": 18,
+          "score": 0.5
+        },
+        {
+          "sessionId": "d2a75f30-ea5a-4e8f-ae4f-f579a9b20674",
+          "promptId": "prompt-10",
+          "activeMinutes": 29,
+          "score": 0.4
+        }
+      ],
+      "sessionId": "00039722-ebb7-44a0-35e6-bab80922885f",
+      "promptId": "prompt-live-15",
+      "linkedAt": "2026-11-15T15:41:00.000Z",
+      "actualActiveMinutes": 78,
+      "actualWallMinutes": 101,
+      "actualStatus": "completed",
+      "actualAt": "2026-11-15T17:21:24.000Z",
+      "errorMinutes": 19,
+      "absErrorMinutes": 19,
+      "withinP80": true
+    },
+    {
+      "id": "est-015",
+      "createdAt": "2026-11-15T08:40:00.000Z",
+      "source": "backfill",
+      "briefHash": "bb8249c666b9c656",
+      "briefLabel": "claims sync retries",
+      "repo": "BentoLabs-ai/tago-demo",
+      "agent": "codex",
+      "k": 5,
+      "p50Minutes": 46,
+      "p80Minutes": 70,
+      "complexity": "small",
+      "comparables": [
+        {
+          "sessionId": "d2a75f30-ea5a-4e8f-ae4f-f579a9b20674",
+          "promptId": "prompt-98",
+          "activeMinutes": 18,
+          "score": 0.9
+        },
+        {
+          "sessionId": "cb72d794-e0a7-41c6-d1b6-13e61bb26824",
+          "promptId": "prompt-99",
+          "activeMinutes": 57,
+          "score": 0.8
+        },
+        {
+          "sessionId": "bc21e6fc-55c4-4b9a-6c39-32d92bd44fcc",
+          "promptId": "prompt-0",
+          "activeMinutes": 49,
+          "score": 0.7
+        },
+        {
+          "sessionId": "ec228696-ceb2-41f7-8357-ec54c0dab041",
+          "promptId": "prompt-1",
+          "activeMinutes": 45,
+          "score": 0.6
+        },
+        {
+          "sessionId": "4c808926-8aac-433e-b911-4a78bb683c57",
+          "promptId": "prompt-2",
+          "activeMinutes": 5,
+          "score": 0.5
+        }
+      ],
+      "sessionId": "5f4b806a-55db-4d65-550e-270f09664c32",
+      "promptId": "prompt-live-14",
+      "linkedAt": "2026-11-15T08:41:00.000Z",
+      "actualActiveMinutes": 45,
+      "actualWallMinutes": 59,
+      "actualStatus": "completed",
+      "actualAt": "2026-11-15T09:38:30.000Z",
+      "errorMinutes": -1,
+      "absErrorMinutes": 1,
+      "withinP80": true
+    },
+    {
+      "id": "est-014",
+      "createdAt": "2026-11-15T01:40:00.000Z",
+      "source": "backfill",
+      "briefHash": "825cf152a3e7815a",
+      "briefLabel": "EHR adapter types",
+      "repo": "BentoLabs-ai/kennel",
+      "agent": "claude",
+      "k": 4,
+      "p50Minutes": 14,
+      "p80Minutes": 23,
+      "complexity": "small",
+      "comparables": [
+        {
+          "sessionId": "4c808926-8aac-433e-b911-4a78bb683c57",
+          "promptId": "prompt-91",
+          "activeMinutes": 59,
+          "score": 0.9
+        },
+        {
+          "sessionId": "d2a75f30-ea5a-4e8f-ae4f-f579a9b20674",
+          "promptId": "prompt-92",
+          "activeMinutes": 49,
+          "score": 0.8
+        },
+        {
+          "sessionId": "81446192-b061-4f08-658f-b54ead244049",
+          "promptId": "prompt-93",
+          "activeMinutes": 45,
+          "score": 0.7
+        },
+        {
+          "sessionId": "7258e682-2a85-4a9a-858f-8fbfee5a81b9",
+          "promptId": "prompt-94",
+          "activeMinutes": 48,
+          "score": 0.6
+        }
+      ],
+      "sessionId": "3f8aeede-ba48-4e1d-65f7-3c186d2867a6",
+      "promptId": "prompt-live-13",
+      "linkedAt": "2026-11-15T01:41:00.000Z",
+      "actualActiveMinutes": 24,
+      "actualWallMinutes": 31,
+      "actualStatus": "completed",
+      "actualAt": "2026-11-15T02:11:12.000Z",
+      "errorMinutes": 10,
+      "absErrorMinutes": 10,
+      "withinP80": false
+    },
+    {
+      "id": "est-013",
+      "createdAt": "2026-11-14T18:40:00.000Z",
+      "source": "backfill",
+      "briefHash": "804dc75a725b2784",
+      "briefLabel": "EHR adapter types",
+      "repo": "BentoLabs-ai/claims-engine",
+      "agent": "claude",
+      "k": 3,
+      "p50Minutes": 28,
+      "p80Minutes": 52,
+      "complexity": "small",
+      "comparables": [
+        {
+          "sessionId": "00039722-ebb7-44a0-35e6-bab80922885f",
+          "promptId": "prompt-84",
+          "activeMinutes": 12,
+          "score": 0.9
+        },
+        {
+          "sessionId": "d2a75f30-ea5a-4e8f-ae4f-f579a9b20674",
+          "promptId": "prompt-85",
+          "activeMinutes": 55,
+          "score": 0.8
+        },
+        {
+          "sessionId": "2179814c-b017-4e49-097c-e2152e0cdc82",
+          "promptId": "prompt-86",
+          "activeMinutes": 11,
+          "score": 0.7
+        }
+      ],
+      "sessionId": "33c48c0e-acc7-43e4-74d3-fe73ea9a6c2f",
+      "promptId": "prompt-live-12",
+      "linkedAt": "2026-11-14T18:41:00.000Z",
+      "actualActiveMinutes": 38,
+      "actualWallMinutes": 49,
+      "actualStatus": "completed",
+      "actualAt": "2026-11-14T19:29:24.000Z",
+      "errorMinutes": 10,
+      "absErrorMinutes": 10,
+      "withinP80": true
+    },
+    {
+      "id": "est-012",
+      "createdAt": "2026-11-14T11:40:00.000Z",
+      "source": "backfill",
+      "briefHash": "d569bfb611a9b330",
+      "briefLabel": "scheduler queue migration",
+      "repo": "BentoLabs-ai/payer-portal",
+      "agent": "claude",
+      "k": 6,
+      "p50Minutes": 35,
+      "p80Minutes": 60,
+      "complexity": "small",
+      "comparables": [
+        {
+          "sessionId": "5d8f0328-5818-4aa1-eca2-83cd871c2a61",
+          "promptId": "prompt-77",
+          "activeMinutes": 28,
+          "score": 0.9
+        },
+        {
+          "sessionId": "2179814c-b017-4e49-097c-e2152e0cdc82",
+          "promptId": "prompt-78",
+          "activeMinutes": 55,
+          "score": 0.8
+        },
+        {
+          "sessionId": "cb72d794-e0a7-41c6-d1b6-13e61bb26824",
+          "promptId": "prompt-79",
+          "activeMinutes": 11,
+          "score": 0.7
+        },
+        {
+          "sessionId": "bab19534-e0ba-40f0-4603-8f8572fe8240",
+          "promptId": "prompt-80",
+          "activeMinutes": 19,
+          "score": 0.6
+        },
+        {
+          "sessionId": "af3c5854-a2cb-4d11-3df4-5fcda1cab539",
+          "promptId": "prompt-81",
+          "activeMinutes": 60,
+          "score": 0.5
+        },
+        {
+          "sessionId": "eb17004c-3314-4a52-22a8-7f588d788eb0",
+          "promptId": "prompt-82",
+          "activeMinutes": 44,
+          "score": 0.4
+        }
+      ],
+      "sessionId": "357cbd80-907d-40d6-c4f8-b3614456b6cd",
+      "promptId": "prompt-live-11",
+      "linkedAt": "2026-11-14T11:41:00.000Z",
+      "actualActiveMinutes": 23,
+      "actualWallMinutes": 30,
+      "actualStatus": "completed",
+      "actualAt": "2026-11-14T12:09:54.000Z",
+      "errorMinutes": -12,
+      "absErrorMinutes": 12,
+      "withinP80": true
+    },
+    {
+      "id": "est-011",
+      "createdAt": "2026-11-14T04:40:00.000Z",
+      "source": "backfill",
+      "briefHash": "f6996a60d217431a",
+      "briefLabel": "add audit log export",
+      "repo": "BentoLabs-ai/payer-portal",
+      "agent": "claude",
+      "k": 5,
+      "p50Minutes": 38,
+      "p80Minutes": 74,
+      "complexity": "small",
+      "comparables": [
+        {
+          "sessionId": "5d8f0328-5818-4aa1-eca2-83cd871c2a61",
+          "promptId": "prompt-70",
+          "activeMinutes": 41,
+          "score": 0.9
+        },
+        {
+          "sessionId": "00039722-ebb7-44a0-35e6-bab80922885f",
+          "promptId": "prompt-71",
+          "activeMinutes": 58,
+          "score": 0.8
+        },
+        {
+          "sessionId": "2179814c-b017-4e49-097c-e2152e0cdc82",
+          "promptId": "prompt-72",
+          "activeMinutes": 20,
+          "score": 0.7
+        },
+        {
+          "sessionId": "2179814c-b017-4e49-097c-e2152e0cdc82",
+          "promptId": "prompt-73",
+          "activeMinutes": 26,
+          "score": 0.6
+        },
+        {
+          "sessionId": "a30dffb8-ec0f-4056-e669-30298d5af7ff",
+          "promptId": "prompt-74",
+          "activeMinutes": 30,
+          "score": 0.5
+        }
+      ],
+      "sessionId": "0979e976-22ce-4148-1bb5-15b87a70026e",
+      "promptId": "prompt-live-10",
+      "linkedAt": "2026-11-14T04:41:00.000Z",
+      "actualActiveMinutes": 20,
+      "actualWallMinutes": 26,
+      "actualStatus": "completed",
+      "actualAt": "2026-11-14T05:06:00.000Z",
+      "errorMinutes": -18,
+      "absErrorMinutes": 18,
+      "withinP80": true
+    },
+    {
+      "id": "est-010",
+      "createdAt": "2026-11-13T21:40:00.000Z",
+      "source": "backfill",
+      "briefHash": "34d174a6a3415960",
+      "briefLabel": "eligibility helper refactor",
+      "repo": "BentoLabs-ai/tagohealth-site",
+      "agent": "claude",
+      "k": 4,
+      "p50Minutes": 20,
+      "p80Minutes": 28,
+      "complexity": "medium",
+      "comparables": [
+        {
+          "sessionId": "2179814c-b017-4e49-097c-e2152e0cdc82",
+          "promptId": "prompt-63",
+          "activeMinutes": 29,
+          "score": 0.9
+        },
+        {
+          "sessionId": "d2a75f30-ea5a-4e8f-ae4f-f579a9b20674",
+          "promptId": "prompt-64",
+          "activeMinutes": 7,
+          "score": 0.8
+        },
+        {
+          "sessionId": "d2a75f30-ea5a-4e8f-ae4f-f579a9b20674",
+          "promptId": "prompt-65",
+          "activeMinutes": 57,
+          "score": 0.7
+        },
+        {
+          "sessionId": "c2d945fc-4682-402a-3f90-137758d00067",
+          "promptId": "prompt-66",
+          "activeMinutes": 25,
+          "score": 0.6
+        }
+      ],
+      "sessionId": "bc21e6fc-55c4-4b9a-6c39-32d92bd44fcc",
+      "promptId": "prompt-live-9",
+      "linkedAt": "2026-11-13T21:41:00.000Z",
+      "actualActiveMinutes": 22,
+      "actualWallMinutes": 29,
+      "actualStatus": "completed",
+      "actualAt": "2026-11-13T22:08:36.000Z",
+      "errorMinutes": 2,
+      "absErrorMinutes": 2,
+      "withinP80": true
+    },
+    {
+      "id": "est-009",
+      "createdAt": "2026-11-13T14:40:00.000Z",
+      "source": "backfill",
+      "briefHash": "03a7ff4c0a69d874",
+      "briefLabel": "scheduler queue migration",
+      "repo": "BentoLabs-ai/payer-portal",
+      "agent": "claude",
+      "k": 3,
+      "p50Minutes": 27,
+      "p80Minutes": 45,
+      "complexity": "small",
+      "comparables": [
+        {
+          "sessionId": "2179814c-b017-4e49-097c-e2152e0cdc82",
+          "promptId": "prompt-56",
+          "activeMinutes": 43,
+          "score": 0.9
+        },
+        {
+          "sessionId": "a30dffb8-ec0f-4056-e669-30298d5af7ff",
+          "promptId": "prompt-57",
+          "activeMinutes": 48,
+          "score": 0.8
+        },
+        {
+          "sessionId": "cb72d794-e0a7-41c6-d1b6-13e61bb26824",
+          "promptId": "prompt-58",
+          "activeMinutes": 56,
+          "score": 0.7
+        }
+      ],
+      "sessionId": "a30dffb8-ec0f-4056-e669-30298d5af7ff",
+      "promptId": "prompt-live-8",
+      "linkedAt": "2026-11-13T14:41:00.000Z",
+      "actualActiveMinutes": 32,
+      "actualWallMinutes": 42,
+      "actualStatus": "completed",
+      "actualAt": "2026-11-13T15:21:36.000Z",
+      "errorMinutes": 5,
+      "absErrorMinutes": 5,
+      "withinP80": true
+    },
+    {
+      "id": "est-008",
+      "createdAt": "2026-11-13T07:40:00.000Z",
+      "source": "backfill",
+      "briefHash": "d1b5ba82f1e8185c",
+      "briefLabel": "EHR adapter types",
+      "repo": "BentoLabs-ai/kennel",
+      "agent": "codex",
+      "k": 6,
+      "p50Minutes": 29,
+      "p80Minutes": 56,
+      "complexity": "medium",
+      "comparables": [
+        {
+          "sessionId": "00039722-ebb7-44a0-35e6-bab80922885f",
+          "promptId": "prompt-49",
+          "activeMinutes": 9,
+          "score": 0.9
+        },
+        {
+          "sessionId": "ec228696-ceb2-41f7-8357-ec54c0dab041",
+          "promptId": "prompt-50",
+          "activeMinutes": 6,
+          "score": 0.8
+        },
+        {
+          "sessionId": "357cbd80-907d-40d6-c4f8-b3614456b6cd",
+          "promptId": "prompt-51",
+          "activeMinutes": 45,
+          "score": 0.7
+        },
+        {
+          "sessionId": "bab19534-e0ba-40f0-4603-8f8572fe8240",
+          "promptId": "prompt-52",
+          "activeMinutes": 5,
+          "score": 0.6
+        },
+        {
+          "sessionId": "00039722-ebb7-44a0-35e6-bab80922885f",
+          "promptId": "prompt-53",
+          "activeMinutes": 46,
+          "score": 0.5
+        },
+        {
+          "sessionId": "0fa967fc-3ae9-4cec-f96f-2705c980ecf0",
+          "promptId": "prompt-54",
+          "activeMinutes": 58,
+          "score": 0.4
+        }
+      ],
+      "sessionId": "cb72d794-e0a7-41c6-d1b6-13e61bb26824",
+      "promptId": "prompt-live-7",
+      "linkedAt": "2026-11-13T07:41:00.000Z",
+      "actualActiveMinutes": 29,
+      "actualWallMinutes": 38,
+      "actualStatus": "completed",
+      "actualAt": "2026-11-13T08:17:42.000Z",
+      "errorMinutes": 0,
+      "absErrorMinutes": 0,
+      "withinP80": true
+    },
+    {
+      "id": "est-007",
+      "createdAt": "2026-11-13T00:40:00.000Z",
+      "source": "backfill",
+      "briefHash": "8fefe526cead6b9c",
+      "briefLabel": "fix flaky login e2e",
+      "repo": "BentoLabs-ai/claims-engine",
+      "agent": "claude",
+      "k": 5,
+      "p50Minutes": 36,
+      "p80Minutes": 51,
+      "complexity": "large",
+      "comparables": [
+        {
+          "sessionId": "a30dffb8-ec0f-4056-e669-30298d5af7ff",
+          "promptId": "prompt-42",
+          "activeMinutes": 34,
+          "score": 0.9
+        },
+        {
+          "sessionId": "a1e29dea-24ed-4750-97c9-234689c8ebff",
+          "promptId": "prompt-43",
+          "activeMinutes": 14,
+          "score": 0.8
+        },
+        {
+          "sessionId": "b001a8ca-3cf0-4e1d-3c33-5fbadcb2e4ef",
+          "promptId": "prompt-44",
+          "activeMinutes": 16,
+          "score": 0.7
+        },
+        {
+          "sessionId": "a30dffb8-ec0f-4056-e669-30298d5af7ff",
+          "promptId": "prompt-45",
+          "activeMinutes": 11,
+          "score": 0.6
+        },
+        {
+          "sessionId": "00039722-ebb7-44a0-35e6-bab80922885f",
+          "promptId": "prompt-46",
+          "activeMinutes": 51,
+          "score": 0.5
+        }
+      ],
+      "sessionId": "00039722-ebb7-44a0-35e6-bab80922885f",
+      "promptId": "prompt-live-6",
+      "linkedAt": "2026-11-13T00:41:00.000Z",
+      "actualActiveMinutes": 44,
+      "actualWallMinutes": 57,
+      "actualStatus": "completed",
+      "actualAt": "2026-11-13T01:37:12.000Z",
+      "errorMinutes": 8,
+      "absErrorMinutes": 8,
+      "withinP80": true
+    },
+    {
+      "id": "est-006",
+      "createdAt": "2026-11-12T17:40:00.000Z",
+      "source": "backfill",
+      "briefHash": "aa87d896bc9cb750",
+      "briefLabel": "fix flaky login e2e",
+      "repo": "BentoLabs-ai/kennel",
+      "agent": "claude",
+      "k": 4,
+      "p50Minutes": 23,
+      "p80Minutes": 34,
+      "complexity": "large",
+      "comparables": [
+        {
+          "sessionId": "3f8aeede-ba48-4e1d-65f7-3c186d2867a6",
+          "promptId": "prompt-35",
+          "activeMinutes": 45,
+          "score": 0.9
+        },
+        {
+          "sessionId": "4c808926-8aac-433e-b911-4a78bb683c57",
+          "promptId": "prompt-36",
+          "activeMinutes": 56,
+          "score": 0.8
+        },
+        {
+          "sessionId": "a30dffb8-ec0f-4056-e669-30298d5af7ff",
+          "promptId": "prompt-37",
+          "activeMinutes": 5,
+          "score": 0.7
+        },
+        {
+          "sessionId": "cb72d794-e0a7-41c6-d1b6-13e61bb26824",
+          "promptId": "prompt-38",
+          "activeMinutes": 62,
+          "score": 0.6
+        }
+      ],
+      "sessionId": "7258e682-2a85-4a9a-858f-8fbfee5a81b9",
+      "promptId": "prompt-live-5",
+      "linkedAt": "2026-11-12T17:41:00.000Z",
+      "actualActiveMinutes": 24,
+      "actualWallMinutes": 31,
+      "actualStatus": "completed",
+      "actualAt": "2026-11-12T18:11:12.000Z",
+      "errorMinutes": 1,
+      "absErrorMinutes": 1,
+      "withinP80": true
+    },
+    {
+      "id": "est-005",
+      "createdAt": "2026-11-12T10:40:00.000Z",
+      "source": "backfill",
+      "briefHash": "b90cb0eaf033318e",
+      "briefLabel": "scheduler queue migration",
+      "repo": "BentoLabs-ai/tago-demo",
+      "agent": "claude",
+      "k": 3,
+      "p50Minutes": 11,
+      "p80Minutes": 16,
+      "complexity": "medium",
+      "comparables": [
+        {
+          "sessionId": "5f4b806a-55db-4d65-550e-270f09664c32",
+          "promptId": "prompt-28",
+          "activeMinutes": 35,
+          "score": 0.9
+        },
+        {
+          "sessionId": "3f8aeede-ba48-4e1d-65f7-3c186d2867a6",
+          "promptId": "prompt-29",
+          "activeMinutes": 12,
+          "score": 0.8
+        },
+        {
+          "sessionId": "33c48c0e-acc7-43e4-74d3-fe73ea9a6c2f",
+          "promptId": "prompt-30",
+          "activeMinutes": 45,
+          "score": 0.7
+        }
+      ],
+      "sessionId": "0fa967fc-3ae9-4cec-f96f-2705c980ecf0",
+      "promptId": "prompt-live-4",
+      "linkedAt": "2026-11-12T10:41:00.000Z",
+      "actualActiveMinutes": 13,
+      "actualWallMinutes": 17,
+      "actualStatus": "completed",
+      "actualAt": "2026-11-12T10:56:54.000Z",
+      "errorMinutes": 2,
+      "absErrorMinutes": 2,
+      "withinP80": true
+    },
+    {
+      "id": "est-004",
+      "createdAt": "2026-11-12T03:40:00.000Z",
+      "source": "backfill",
+      "briefHash": "0f1d15a43e77c9bc",
+      "briefLabel": "claims sync retries",
+      "repo": "BentoLabs-ai/tagohealth-site",
+      "agent": "claude",
+      "k": 6,
+      "p50Minutes": 25,
+      "p80Minutes": 41,
+      "complexity": "small",
+      "comparables": [
+        {
+          "sessionId": "5d8f0328-5818-4aa1-eca2-83cd871c2a61",
+          "promptId": "prompt-21",
+          "activeMinutes": 42,
+          "score": 0.9
+        },
+        {
+          "sessionId": "3f8aeede-ba48-4e1d-65f7-3c186d2867a6",
+          "promptId": "prompt-22",
+          "activeMinutes": 6,
+          "score": 0.8
+        },
+        {
+          "sessionId": "33c48c0e-acc7-43e4-74d3-fe73ea9a6c2f",
+          "promptId": "prompt-23",
+          "activeMinutes": 10,
+          "score": 0.7
+        },
+        {
+          "sessionId": "ec228696-ceb2-41f7-8357-ec54c0dab041",
+          "promptId": "prompt-24",
+          "activeMinutes": 48,
+          "score": 0.6
+        },
+        {
+          "sessionId": "bc21e6fc-55c4-4b9a-6c39-32d92bd44fcc",
+          "promptId": "prompt-25",
+          "activeMinutes": 45,
+          "score": 0.5
+        },
+        {
+          "sessionId": "357cbd80-907d-40d6-c4f8-b3614456b6cd",
+          "promptId": "prompt-26",
+          "activeMinutes": 61,
+          "score": 0.4
+        }
+      ],
+      "sessionId": "00039722-ebb7-44a0-35e6-bab80922885f",
+      "promptId": "prompt-live-3",
+      "linkedAt": "2026-11-12T03:41:00.000Z",
+      "actualActiveMinutes": 19,
+      "actualWallMinutes": 25,
+      "actualStatus": "completed",
+      "actualAt": "2026-11-12T04:04:42.000Z",
+      "errorMinutes": -6,
+      "absErrorMinutes": 6,
+      "withinP80": true
+    },
+    {
+      "id": "est-003",
+      "createdAt": "2026-11-11T20:40:00.000Z",
+      "source": "backfill",
+      "briefHash": "8f1eb32e2885da6a",
+      "briefLabel": "denial classifier tests",
+      "repo": "BentoLabs-ai/claims-engine",
+      "agent": "codex",
+      "k": 5,
+      "p50Minutes": 51,
+      "p80Minutes": 73,
+      "complexity": "small",
+      "comparables": [
+        {
+          "sessionId": "3f8aeede-ba48-4e1d-65f7-3c186d2867a6",
+          "promptId": "prompt-14",
+          "activeMinutes": 13,
+          "score": 0.9
+        },
+        {
+          "sessionId": "ec228696-ceb2-41f7-8357-ec54c0dab041",
+          "promptId": "prompt-15",
+          "activeMinutes": 29,
+          "score": 0.8
+        },
+        {
+          "sessionId": "af3c5854-a2cb-4d11-3df4-5fcda1cab539",
+          "promptId": "prompt-16",
+          "activeMinutes": 21,
+          "score": 0.7
+        },
+        {
+          "sessionId": "3f8aeede-ba48-4e1d-65f7-3c186d2867a6",
+          "promptId": "prompt-17",
+          "activeMinutes": 16,
+          "score": 0.6
+        },
+        {
+          "sessionId": "0fa967fc-3ae9-4cec-f96f-2705c980ecf0",
+          "promptId": "prompt-18",
+          "activeMinutes": 58,
+          "score": 0.5
+        }
+      ],
+      "sessionId": "357cbd80-907d-40d6-c4f8-b3614456b6cd",
+      "promptId": "prompt-live-2",
+      "linkedAt": "2026-11-11T20:41:00.000Z",
+      "actualActiveMinutes": 55,
+      "actualWallMinutes": 72,
+      "actualStatus": "completed",
+      "actualAt": "2026-11-11T21:51:30.000Z",
+      "errorMinutes": 4,
+      "absErrorMinutes": 4,
+      "withinP80": true
+    },
+    {
+      "id": "est-002",
+      "createdAt": "2026-11-11T13:40:00.000Z",
+      "source": "backfill",
+      "briefHash": "50b80e1863a5730e",
+      "briefLabel": "eligibility helper refactor",
+      "repo": "BentoLabs-ai/tagohealth-site",
+      "agent": "claude",
+      "k": 4,
+      "p50Minutes": 53,
+      "p80Minutes": 103,
+      "complexity": "medium",
+      "comparables": [
+        {
+          "sessionId": "7258e682-2a85-4a9a-858f-8fbfee5a81b9",
+          "promptId": "prompt-7",
+          "activeMinutes": 26,
+          "score": 0.9
+        },
+        {
+          "sessionId": "bc21e6fc-55c4-4b9a-6c39-32d92bd44fcc",
+          "promptId": "prompt-8",
+          "activeMinutes": 10,
+          "score": 0.8
+        },
+        {
+          "sessionId": "a1e29dea-24ed-4750-97c9-234689c8ebff",
+          "promptId": "prompt-9",
+          "activeMinutes": 9,
+          "score": 0.7
+        },
+        {
+          "sessionId": "81446192-b061-4f08-658f-b54ead244049",
+          "promptId": "prompt-10",
+          "activeMinutes": 27,
+          "score": 0.6
+        }
+      ],
+      "sessionId": "af3c5854-a2cb-4d11-3df4-5fcda1cab539",
+      "promptId": "prompt-live-1",
+      "linkedAt": "2026-11-11T13:41:00.000Z",
+      "actualActiveMinutes": 90,
+      "actualWallMinutes": 117,
+      "actualStatus": "completed",
+      "actualAt": "2026-11-11T15:37:00.000Z",
+      "errorMinutes": 37,
+      "absErrorMinutes": 37,
+      "withinP80": true
+    },
+    {
+      "id": "est-001",
+      "createdAt": "2026-11-11T06:40:00.000Z",
+      "source": "backfill",
+      "briefHash": "8d327c0eed6ec38c",
+      "briefLabel": "eligibility helper refactor",
+      "repo": "BentoLabs-ai/payer-portal",
+      "agent": "claude",
+      "k": 3,
+      "p50Minutes": 32,
+      "p80Minutes": 60,
+      "complexity": "large",
+      "comparables": [
+        {
+          "sessionId": "2179814c-b017-4e49-097c-e2152e0cdc82",
+          "promptId": "prompt-0",
+          "activeMinutes": 5,
+          "score": 0.9
+        },
+        {
+          "sessionId": "81446192-b061-4f08-658f-b54ead244049",
+          "promptId": "prompt-1",
+          "activeMinutes": 50,
+          "score": 0.8
+        },
+        {
+          "sessionId": "357cbd80-907d-40d6-c4f8-b3614456b6cd",
+          "promptId": "prompt-2",
+          "activeMinutes": 7,
+          "score": 0.7
+        }
+      ],
+      "sessionId": "bc21e6fc-55c4-4b9a-6c39-32d92bd44fcc",
+      "promptId": "prompt-live-0",
+      "linkedAt": "2026-11-11T06:41:00.000Z",
+      "actualActiveMinutes": 47,
+      "actualWallMinutes": 61,
+      "actualStatus": "completed",
+      "actualAt": "2026-11-11T07:41:06.000Z",
+      "errorMinutes": 15,
+      "absErrorMinutes": 15,
+      "withinP80": true
+    }
+  ],
+  "summary": {
+    "live": {
+      "count": 8,
+      "withActual": 5,
+      "medianAbsErrorMinutes": 15,
+      "meanAbsErrorMinutes": 14.2,
+      "meanErrorMinutes": 3.8,
+      "p80Coverage": 1,
+      "medianRatio": 1.12
+    },
+    "backfill": {
+      "count": 40,
+      "withActual": 40,
+      "medianAbsErrorMinutes": 7,
+      "meanAbsErrorMinutes": 10.4,
+      "meanErrorMinutes": 5.6,
+      "p80Coverage": 0.975,
+      "medianRatio": 1.15
+    },
+    "all": {
+      "count": 48,
+      "withActual": 45,
+      "medianAbsErrorMinutes": 8,
+      "meanAbsErrorMinutes": 10.8,
+      "meanErrorMinutes": 5.4,
+      "p80Coverage": 0.978,
+      "medianRatio": 1.14
+    }
+  }
+}

@@ -3,13 +3,16 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { aggregate } from "./lib/aggregate.mjs";
-import { fetchKennel } from "./lib/kennel.mjs";
+import { fetchKennel, fetchEstimates } from "./lib/kennel.mjs";
+import { shapeEstimates } from "./lib/estimates.mjs";
 import { COOKIE, passwordMatches, signSession, verifySession, parseCookies, makeRateLimiter } from "./lib/auth.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(HERE, "public");
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml" };
 const CACHE_MS = 15_000;
+const EST_CACHE_MS = 30_000;
+export const EST_UNAVAILABLE = "Estimate log not available on kennel yet";
 
 function loginPage(msg = "", notConfigured = false) {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -49,6 +52,32 @@ export function createServer(env = process.env) {
       })();
     }
     return inflight;
+  }
+
+  // Estimates are cached and fetched independently so a failure never touches /api/workload.
+  let estCache = null, estLastGood = null, estInflight = null;
+  async function estimates() {
+    const now = Date.now();
+    if (estCache && now - estCache.at < EST_CACHE_MS) return estCache;
+    if (!estInflight) {
+      estInflight = (async () => {
+        try {
+          const body = await fetchEstimates(env, now);
+          const payload = body == null
+            ? { available: false, message: EST_UNAVAILABLE, summary: null, rows: [] }
+            : shapeEstimates(body);
+          estCache = { at: now, status: 200, payload: { ...payload, generatedAt: new Date(now).toISOString() } };
+          if (body != null) estLastGood = estCache;
+        } catch (e) {
+          const msg = String(e?.message ?? "kennel request failed").replace(/https?:\/\/\S+/g, "[url]").slice(0, 200);
+          estCache = estLastGood
+            ? { at: now, status: 200, payload: { ...estLastGood.payload, stale: true, error: msg } }
+            : { at: now, status: 502, payload: { available: false, error: `Could not load estimates: ${msg}`, summary: null, rows: [] } };
+        } finally { estInflight = null; }
+        return estCache;
+      })();
+    }
+    return estInflight;
   }
 
   const configured = () => Boolean(env.DASHBOARD_PASSWORD && env.SESSION_SECRET);
@@ -94,6 +123,10 @@ export function createServer(env = process.env) {
       }
       if (p === "/api/workload") {
         const r = await workload();
+        return json(res, r.status, r.payload);
+      }
+      if (p === "/api/estimates") {
+        const r = await estimates();
         return json(res, r.status, r.payload);
       }
       const file = p === "/" ? "index.html" : p.slice(1);

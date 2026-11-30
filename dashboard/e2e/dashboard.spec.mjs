@@ -16,6 +16,14 @@ test("login, main view, drawer, window toggle, logout", async ({ page }) => {
   await expect(cards.locator(".big").first()).toHaveText(/^\d+$/);
   await expect(page.locator(".att.urgent").first()).toBeVisible();
   await page.screenshot({ path: "shots/main-1440.png", fullPage: true });
+  const est = page.locator("#estimates");
+  await expect(est.getByRole("heading", { name: "Estimates vs actual" })).toBeVisible();
+  await expect(est.locator("tr.est-row").first()).toBeVisible();
+  await expect(est.locator("#est-summary")).toContainText("Live: 8 estimates");
+  await expect(est.locator("#est-summary")).toContainText("Backfill: 40 estimates");
+  await expect(est.locator("tr.est-row").filter({ hasText: "pending" }).first()).toBeVisible();
+  await est.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: "shots/estimates-1440.png", fullPage: true });
   await page.locator(".att").first().click();
   await expect(page.locator("#drawer")).toBeVisible();
   await expect(page.locator("#drawer")).toContainText("Flags");
