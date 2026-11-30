@@ -221,3 +221,21 @@ describe("claude adapter", () => {
     }
   });
 });
+
+describe("claudePluginDirs", () => {
+  it("loads the bundled agent-skills/tago-ui plugin by default", async () => {
+    const { claudePluginDirs } = await import("../src/adapters/claude.js");
+    const dirs = claudePluginDirs({});
+    assert.equal(dirs.length, 1);
+    assert.match(dirs[0]!, /agent-skills\/tago-ui$/);
+    const { existsSync } = await import("node:fs");
+    assert.ok(existsSync(`${dirs[0]}/.claude-plugin/plugin.json`));
+    assert.ok(existsSync(`${dirs[0]}/skills/tago-ui-house-style/SKILL.md`));
+  });
+
+  it("honors KENNEL_CLAUDE_PLUGIN_DIRS and skips missing dirs", async () => {
+    const { claudePluginDirs } = await import("../src/adapters/claude.js");
+    assert.deepEqual(claudePluginDirs({ KENNEL_CLAUDE_PLUGIN_DIRS: "" }), []);
+    assert.deepEqual(claudePluginDirs({ KENNEL_CLAUDE_PLUGIN_DIRS: "/nonexistent/x:/tmp" }), ["/tmp"]);
+  });
+});

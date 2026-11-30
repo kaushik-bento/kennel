@@ -1,4 +1,6 @@
 import { randomUUID } from "node:crypto";
+import { existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import type { Options, SDKUserMessage } from "@anthropic-ai/claude-agent-sdk";
 import { agentEnv } from "../agent-env.js";
 import type { AgentAdapter, AgentEvent, AgentStartOptions, RunningAgent } from "./types.js";
@@ -109,6 +111,8 @@ export class ClaudeAdapter implements AgentAdapter {
         options.onEvent({ type: "error", data: { message: line, stream: "stderr" }, raw: line });
       },
     };
+    const plugins = claudePluginDirs();
+    if (plugins.length > 0) queryOptions.plugins = plugins.map((path) => ({ type: "local" as const, path }));
     if (options.nativeId) queryOptions.resume = options.nativeId;
     // Alias "opus" is documented by the Agent SDK (e.g. 0.3.330) as latest Opus.
     // The adapter runs inside kennel-runner (Modal image or local process), so this
@@ -336,6 +340,22 @@ function normalizeClaude(
     ];
   }
   return [];
+}
+
+/**
+ * Local Claude Code plugins loaded into every session. settingSources is
+ * ["project"], so ~/.claude/skills is not read; plugins are how shared skills
+ * (agent-skills/tago-ui: UI house style plus vetted frontend skills) reach the
+ * agent. KENNEL_CLAUDE_PLUGIN_DIRS (colon-separated) overrides the default;
+ * set it to an empty string to load none. Missing directories are skipped.
+ */
+export function claudePluginDirs(env: NodeJS.ProcessEnv = process.env): string[] {
+  const configured = env.KENNEL_CLAUDE_PLUGIN_DIRS;
+  const dirs =
+    configured !== undefined
+      ? configured.split(":").map((dir) => dir.trim()).filter(Boolean)
+      : [fileURLToPath(new URL("../../../../agent-skills/tago-ui", import.meta.url))];
+  return dirs.filter((dir) => existsSync(dir));
 }
 
 async function loadClaudeSdk(): Promise<ClaudeSdk> {
