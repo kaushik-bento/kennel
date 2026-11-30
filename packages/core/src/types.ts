@@ -1,4 +1,4 @@
-import type { ExcludedTurn, TaskEstimate, TaskSample } from "./estimate/index.js";
+import type { EstimateComparable, EstimateSource, EstimateStats, ExcludedTurn, TaskEstimate, TaskSample } from "./estimate/index.js";
 
 export const AGENT_KINDS = ["claude", "codex", "echo"] as const;
 export type AgentKind = (typeof AGENT_KINDS)[number];
@@ -180,6 +180,8 @@ export interface CreateSessionInput {
 export interface SendPromptInput {
   text: string;
   mode: PromptMode;
+  /** Link this logged estimate to the prompt being sent. */
+  estimateId?: string;
 }
 
 export interface FinishInput {
@@ -206,6 +208,73 @@ export interface EstimateTaskInput {
   agent?: string;
   /** Neighbours to use. Defaults to the calibrated value. */
   k?: number;
+  /** Link the logged estimate to this session now. */
+  sessionId?: string;
+  /** Link to this prompt. With only sessionId, the next prompt sent to the session after the estimate is used. */
+  promptId?: string;
+}
+
+/** An estimate as returned by estimateTask: the estimate plus the id of its row in the estimate log. */
+export type LoggedTaskEstimate = TaskEstimate & { estimateId: string };
+
+export type EstimateActualStatus = "completed" | "interrupted" | "error" | `excluded:${string}`;
+
+/** One row of the estimate log. The brief itself is never stored, only its hash and a redacted label. */
+export interface EstimateRecord {
+  id: string;
+  createdAt: string;
+  source: EstimateSource;
+  briefHash: string;
+  briefLabel: string;
+  repo: string | null;
+  agent: string | null;
+  k: number;
+  p50Minutes: number;
+  p80Minutes: number;
+  complexity: number;
+  comparables: EstimateComparable[];
+  sessionId: string | null;
+  promptId: string | null;
+  linkedAt: string | null;
+  actualActiveMinutes: number | null;
+  actualWallMinutes: number | null;
+  actualStatus: EstimateActualStatus | null;
+  actualAt: string | null;
+  /** actualActiveMinutes - p50Minutes. Positive means it took longer than the p50. */
+  errorMinutes: number | null;
+  absErrorMinutes: number | null;
+  withinP80: boolean | null;
+}
+
+export interface EstimateQuery {
+  source?: EstimateSource | "all";
+  repo?: string;
+  agent?: string;
+  /** Rows returned, newest first. Default 200, maximum 2000. Summary stats ignore it. */
+  limit?: number;
+  /** true: only estimates linked to a session; false: only unlinked ones. */
+  linked?: boolean;
+}
+
+export interface EstimateAccuracy {
+  rows: EstimateRecord[];
+  summary: { live: EstimateStats; backfill: EstimateStats; all: EstimateStats };
+}
+
+export interface LinkEstimateInput {
+  sessionId: string;
+  promptId?: string;
+}
+
+export interface EstimateBackfillResult {
+  /** Backfill rows written (inserted or replaced) by this run. */
+  written: number;
+  /** Samples that already had a backfill row and were left alone. */
+  unchanged: number;
+  /** Samples skipped because fewer than 5 samples had finished before they started. */
+  skipped: number;
+  /** Backfill rows in the log after the run. */
+  total: number;
 }
 
 /**
@@ -228,5 +297,8 @@ export interface KennelApi {
   getSummaries(sessionId: string, opts?: { limit?: number }): Promise<SummaryView[]>;
   digest(): Promise<DigestEntry[]>;
   taskHistory(query?: TaskHistoryQuery): Promise<TaskHistory>;
-  estimateTask(input: EstimateTaskInput): Promise<TaskEstimate>;
+  estimateTask(input: EstimateTaskInput): Promise<LoggedTaskEstimate>;
+  linkEstimate(id: string, input: LinkEstimateInput): Promise<EstimateRecord>;
+  estimateAccuracy(query?: EstimateQuery): Promise<EstimateAccuracy>;
+  backfillEstimates(opts?: { replace?: boolean }): Promise<EstimateBackfillResult>;
 }

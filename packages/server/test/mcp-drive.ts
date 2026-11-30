@@ -26,12 +26,14 @@ const expected = [
   "close_session",
   "create_session",
   "digest",
+  "estimate_accuracy",
   "estimate_task",
   "finish_session",
   "get_events",
   "get_session",
   "get_summaries",
   "interrupt",
+  "link_estimate",
   "list_flags",
   "list_sessions",
   "resume",
@@ -44,8 +46,8 @@ if (JSON.stringify(names) !== JSON.stringify(expected)) {
   process.exit(1);
 }
 const estimated = await httpClient.callTool({ name: "estimate_task", arguments: { brief: "Fix the header typo" } });
-const estimate = JSON.parse((estimated.content as Array<{ text: string }>)[0]?.text ?? "{}") as { p50Minutes?: number };
-if (typeof estimate.p50Minutes !== "number") {
+const estimate = JSON.parse((estimated.content as Array<{ text: string }>)[0]?.text ?? "{}") as { p50Minutes?: number; estimateId?: string };
+if (typeof estimate.p50Minutes !== "number" || !estimate.estimateId) {
   console.error("estimate_task", estimated);
   process.exit(1);
 }
@@ -54,10 +56,16 @@ const created = await httpClient.callTool({
   arguments: { repo, baseBranch: "main", agent: "echo" },
 });
 const session = JSON.parse((created.content as Array<{ text: string }>)[0]!.text) as { id: string };
-await httpClient.callTool({
-  name: "send_prompt",
-  arguments: { sessionId: session.id, text: "via mcp", mode: "queue" },
+const linkedEstimate = await httpClient.callTool({
+  name: "estimate_task",
+  arguments: { brief: "via mcp", sessionId: session.id },
 });
+const linkedId = (JSON.parse((linkedEstimate.content as Array<{ text: string }>)[0]?.text ?? "{}") as { estimateId?: string }).estimateId;
+const sent = await httpClient.callTool({
+  name: "send_prompt",
+  arguments: { sessionId: session.id, text: "via mcp", mode: "queue", estimateId: linkedId },
+});
+const promptId = (JSON.parse((sent.content as Array<{ text: string }>)[0]!.text) as { promptId: string }).promptId;
 let cursor = 0;
 let sawEcho = false;
 for (let attempt = 0; attempt < 10 && !sawEcho; attempt += 1) {
@@ -74,6 +82,21 @@ for (let attempt = 0; attempt < 10 && !sawEcho; attempt += 1) {
 }
 if (!sawEcho) {
   console.error("echo result did not arrive");
+  process.exit(1);
+}
+const relinked = await httpClient.callTool({
+  name: "link_estimate",
+  arguments: { estimateId: estimate.estimateId, sessionId: session.id, promptId },
+});
+const accuracy = await httpClient.callTool({ name: "estimate_accuracy", arguments: { source: "live", linked: true } });
+const log = JSON.parse((accuracy.content as Array<{ text: string }>)[0]!.text) as { rows: Array<{ id: string; promptId: string }> };
+if (relinked.isError || log.rows.length !== 2 || !log.rows.every((row) => row.promptId === promptId)) {
+  console.error("estimate log", relinked, log);
+  process.exit(1);
+}
+const missing = await httpClient.callTool({ name: "link_estimate", arguments: { estimateId: "est_missing", sessionId: session.id } });
+if (!missing.isError) {
+  console.error("link_estimate should fail for an unknown estimate");
   process.exit(1);
 }
 await httpClient.close();

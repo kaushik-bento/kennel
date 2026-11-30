@@ -7,6 +7,12 @@ export { loadConfig } from "./config.js";
 export type { KennelConfig } from "./config.js";
 
 async function main(): Promise<void> {
+  if (process.argv[2] === "estimate") {
+    // `kennel estimate backfill|history|loo|estimate ...` is the same as `kennel-estimate ...`.
+    const { estimateCli } = await import("./estimate-cli.js");
+    await estimateCli(process.argv.slice(3));
+    return;
+  }
   if (process.argv[2] === "env" && process.argv[3] === "build") {
     const { buildProfileCommand } = await import("./envprofile/cli.js");
     await buildProfileCommand(process.argv[4] ?? "");

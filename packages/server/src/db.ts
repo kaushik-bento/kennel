@@ -1,6 +1,10 @@
 import { DatabaseSync } from "node:sqlite";
 import type {
   AgentKind,
+  EstimateActualStatus,
+  EstimateComparable,
+  EstimateRecord,
+  EstimateSource,
   AttentionReason,
   AttentionSeverity,
   FlagView,
@@ -179,6 +183,33 @@ export class KennelDb {
         created_at TEXT NOT NULL
       );
       CREATE INDEX IF NOT EXISTS summaries_session ON summaries(session_id, created_at);
+      CREATE TABLE IF NOT EXISTS estimates (
+        id TEXT PRIMARY KEY,
+        created_at TEXT NOT NULL,
+        source TEXT NOT NULL,
+        brief_hash TEXT NOT NULL,
+        brief_label TEXT NOT NULL,
+        repo TEXT,
+        agent TEXT,
+        k INTEGER NOT NULL,
+        p50_minutes REAL NOT NULL,
+        p80_minutes REAL NOT NULL,
+        complexity REAL NOT NULL,
+        comparables_json TEXT NOT NULL DEFAULT '[]',
+        session_id TEXT,
+        prompt_id TEXT,
+        linked_at TEXT,
+        actual_active_minutes REAL,
+        actual_wall_minutes REAL,
+        actual_status TEXT,
+        actual_at TEXT,
+        error_minutes REAL,
+        abs_error_minutes REAL,
+        within_p80 INTEGER
+      );
+      CREATE INDEX IF NOT EXISTS estimates_created ON estimates(created_at);
+      CREATE INDEX IF NOT EXISTS estimates_session ON estimates(session_id, prompt_id);
+      CREATE UNIQUE INDEX IF NOT EXISTS estimates_backfill_prompt ON estimates(source, prompt_id) WHERE source = 'backfill';
     `);
     ensureColumn(db, "sessions", "session_summary", "TEXT");
     ensureColumn(db, "sessions", "triage_event_cursor", "INTEGER NOT NULL DEFAULT 0");
@@ -522,6 +553,127 @@ export class KennelDb {
     return row?.summary ?? null;
   }
 
+  getPrompt(id: string): { id: string; sessionId: string; mode: PromptRow["mode"]; status: PromptRow["status"]; createdAt: string } | undefined {
+    const row = this.db.prepare(`SELECT id, session_id, mode, status, created_at FROM prompts WHERE id = ?`).get(id) as
+      | { id: string; session_id: string; mode: PromptRow["mode"]; status: PromptRow["status"]; created_at: string }
+      | undefined;
+    return row ? { id: row.id, sessionId: row.session_id, mode: row.mode, status: row.status, createdAt: row.created_at } : undefined;
+  }
+
+  /** First non-steer prompt sent to the session at or after the given time. */
+  nextPromptSince(sessionId: string, since: string): string | null {
+    const row = this.db
+      .prepare(
+        `SELECT id FROM prompts WHERE session_id = ? AND mode != 'steer' AND created_at >= ? ORDER BY created_at ASC, position ASC LIMIT 1`,
+      )
+      .get(sessionId, since) as { id: string } | undefined;
+    return row?.id ?? null;
+  }
+
+  insertEstimate(row: EstimateInsert): void {
+    this.db
+      .prepare(`INSERT INTO estimates (${ESTIMATE_COLUMNS}) VALUES (${Array(22).fill("?").join(", ")})`)
+      .run(...estimateValues(row));
+  }
+
+  /** Insert or replace the backfill row for row.promptId. Live rows are never matched. */
+  upsertBackfillEstimate(row: EstimateInsert): void {
+    if (row.source !== "backfill" || !row.promptId) throw new Error("backfill rows need source=backfill and a promptId");
+    this.db
+      .prepare(
+        `INSERT INTO estimates (${ESTIMATE_COLUMNS}) VALUES (${Array(22).fill("?").join(", ")})
+         ON CONFLICT(source, prompt_id) WHERE source = 'backfill' DO UPDATE SET
+           created_at = excluded.created_at, brief_hash = excluded.brief_hash, brief_label = excluded.brief_label,
+           repo = excluded.repo, agent = excluded.agent, k = excluded.k, p50_minutes = excluded.p50_minutes,
+           p80_minutes = excluded.p80_minutes, complexity = excluded.complexity, comparables_json = excluded.comparables_json,
+           session_id = excluded.session_id, linked_at = excluded.linked_at,
+           actual_active_minutes = excluded.actual_active_minutes, actual_wall_minutes = excluded.actual_wall_minutes,
+           actual_status = excluded.actual_status, actual_at = excluded.actual_at, error_minutes = excluded.error_minutes,
+           abs_error_minutes = excluded.abs_error_minutes, within_p80 = excluded.within_p80`,
+      )
+      .run(...estimateValues(row));
+  }
+
+  backfillPromptIds(): Set<string> {
+    const rows = this.db.prepare(`SELECT prompt_id FROM estimates WHERE source = 'backfill'`).all() as unknown as Array<{ prompt_id: string }>;
+    return new Set(rows.map((row) => row.prompt_id));
+  }
+
+  countEstimates(source?: EstimateSource): number {
+    const row = (source
+      ? this.db.prepare(`SELECT COUNT(*) AS n FROM estimates WHERE source = ?`).get(source)
+      : this.db.prepare(`SELECT COUNT(*) AS n FROM estimates`).get()) as { n: number };
+    return Number(row.n);
+  }
+
+  getEstimate(id: string): EstimateRecord | undefined {
+    const row = this.db.prepare(`SELECT * FROM estimates WHERE id = ?`).get(id) as EstimateSql | undefined;
+    return row ? mapEstimate(row) : undefined;
+  }
+
+  /** Point an estimate at a session (and optionally a prompt). Clears any actual so it is recomputed. */
+  linkEstimate(id: string, sessionId: string, promptId: string | null): void {
+    this.db
+      .prepare(
+        `UPDATE estimates SET session_id = ?, prompt_id = ?, linked_at = ?, actual_active_minutes = NULL, actual_wall_minutes = NULL,
+           actual_status = NULL, actual_at = NULL, error_minutes = NULL, abs_error_minutes = NULL, within_p80 = NULL
+         WHERE id = ? AND source = 'live'`,
+      )
+      .run(sessionId, promptId, new Date().toISOString(), id);
+  }
+
+  setEstimatePrompt(id: string, promptId: string): void {
+    this.db.prepare(`UPDATE estimates SET prompt_id = ? WHERE id = ? AND prompt_id IS NULL`).run(promptId, id);
+  }
+
+  setEstimateActual(id: string, actual: EstimateActual): void {
+    this.db
+      .prepare(
+        `UPDATE estimates SET actual_active_minutes = ?, actual_wall_minutes = ?, actual_status = ?, actual_at = ?, error_minutes = ?,
+           abs_error_minutes = ?, within_p80 = ? WHERE id = ?`,
+      )
+      .run(
+        actual.actualActiveMinutes,
+        actual.actualWallMinutes,
+        actual.actualStatus,
+        actual.actualAt,
+        actual.errorMinutes,
+        actual.absErrorMinutes,
+        actual.withinP80 === null ? null : actual.withinP80 ? 1 : 0,
+        id,
+      );
+  }
+
+  /** Live estimates linked to a session; their actuals are reconciled against history. */
+  linkedLiveEstimates(): EstimateRecord[] {
+    const rows = this.db
+      .prepare(`SELECT * FROM estimates WHERE source = 'live' AND session_id IS NOT NULL`)
+      .all() as unknown as EstimateSql[];
+    return rows.map(mapEstimate);
+  }
+
+  /** Estimates matching the filters, newest first. Repo is compared after normalization by the caller. */
+  listEstimates(opts: { source?: EstimateSource; repo?: string; agent?: string; linked?: boolean }): EstimateRecord[] {
+    const where: string[] = [];
+    const args: string[] = [];
+    if (opts.source) {
+      where.push("source = ?");
+      args.push(opts.source);
+    }
+    if (opts.repo) {
+      where.push("repo = ?");
+      args.push(opts.repo);
+    }
+    if (opts.agent) {
+      where.push("agent = ?");
+      args.push(opts.agent);
+    }
+    if (opts.linked === true) where.push("session_id IS NOT NULL");
+    if (opts.linked === false) where.push("session_id IS NULL");
+    const sql = `SELECT * FROM estimates ${where.length ? `WHERE ${where.join(" AND ")}` : ""} ORDER BY created_at DESC, id DESC`;
+    return (this.db.prepare(sql).all(...args) as unknown as EstimateSql[]).map(mapEstimate);
+  }
+
   insertFlag(row: FlagView): void {
     this.db
       .prepare(
@@ -569,6 +721,83 @@ export class KennelDb {
     }
     return best;
   }
+}
+
+export type EstimateInsert = Omit<EstimateRecord, "comparables"> & { comparables: EstimateComparable[] };
+
+export interface EstimateActual {
+  actualActiveMinutes: number | null;
+  actualWallMinutes: number | null;
+  actualStatus: EstimateActualStatus | null;
+  actualAt: string | null;
+  errorMinutes: number | null;
+  absErrorMinutes: number | null;
+  withinP80: boolean | null;
+}
+
+interface EstimateSql {
+  id: string;
+  created_at: string;
+  source: EstimateSource;
+  brief_hash: string;
+  brief_label: string;
+  repo: string | null;
+  agent: string | null;
+  k: number;
+  p50_minutes: number;
+  p80_minutes: number;
+  complexity: number;
+  comparables_json: string;
+  session_id: string | null;
+  prompt_id: string | null;
+  linked_at: string | null;
+  actual_active_minutes: number | null;
+  actual_wall_minutes: number | null;
+  actual_status: EstimateActualStatus | null;
+  actual_at: string | null;
+  error_minutes: number | null;
+  abs_error_minutes: number | null;
+  within_p80: number | null;
+}
+
+function mapEstimate(row: EstimateSql): EstimateRecord {
+  return {
+    id: row.id,
+    createdAt: row.created_at,
+    source: row.source,
+    briefHash: row.brief_hash,
+    briefLabel: row.brief_label,
+    repo: row.repo,
+    agent: row.agent,
+    k: Number(row.k),
+    p50Minutes: Number(row.p50_minutes),
+    p80Minutes: Number(row.p80_minutes),
+    complexity: Number(row.complexity),
+    comparables: JSON.parse(row.comparables_json) as EstimateComparable[],
+    sessionId: row.session_id,
+    promptId: row.prompt_id,
+    linkedAt: row.linked_at,
+    actualActiveMinutes: row.actual_active_minutes === null ? null : Number(row.actual_active_minutes),
+    actualWallMinutes: row.actual_wall_minutes === null ? null : Number(row.actual_wall_minutes),
+    actualStatus: row.actual_status,
+    actualAt: row.actual_at,
+    errorMinutes: row.error_minutes === null ? null : Number(row.error_minutes),
+    absErrorMinutes: row.abs_error_minutes === null ? null : Number(row.abs_error_minutes),
+    withinP80: row.within_p80 === null ? null : Number(row.within_p80) === 1,
+  };
+}
+
+const ESTIMATE_COLUMNS = `id, created_at, source, brief_hash, brief_label, repo, agent, k, p50_minutes, p80_minutes, complexity,
+  comparables_json, session_id, prompt_id, linked_at, actual_active_minutes, actual_wall_minutes, actual_status, actual_at,
+  error_minutes, abs_error_minutes, within_p80`;
+
+function estimateValues(row: EstimateInsert): Array<string | number | null> {
+  return [
+    row.id, row.createdAt, row.source, row.briefHash, row.briefLabel, row.repo, row.agent, row.k, row.p50Minutes, row.p80Minutes,
+    row.complexity, JSON.stringify(row.comparables), row.sessionId, row.promptId, row.linkedAt, row.actualActiveMinutes,
+    row.actualWallMinutes, row.actualStatus, row.actualAt, row.errorMinutes, row.absErrorMinutes,
+    row.withinP80 === null ? null : row.withinP80 ? 1 : 0,
+  ];
 }
 
 const SEVERITY_RANK: Record<AttentionSeverity, number> = { info: 1, warn: 2, urgent: 3 };

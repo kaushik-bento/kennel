@@ -5,10 +5,13 @@
  *   kennel-estimate history --out history.json [--prompts prompts.json] [--result-fallback]
  *   kennel-estimate loo [--history history.json] [--calibrate]
  *   kennel-estimate estimate "brief text" [--repo org/name] [--agent claude] [--k 5] [--history history.json]
+ *   kennel-estimate backfill [--history history.json] [--replace]
  *
  * Without --history it reads the live server (KENNEL_URL, KENNEL_TOKEN, and
  * optional CF_ACCESS_CLIENT_ID / CF_ACCESS_CLIENT_SECRET). It only issues GET
- * requests. When the server predates GET /history, it rebuilds history from
+ * requests, except `backfill` without --history, which asks the server to
+ * write backfill rows to its estimate log (POST /estimates/backfill). With
+ * --history, `backfill` replays the file locally and only prints the result. When the server predates GET /history, it rebuilds history from
  * /sessions and each session's events; prompt text is not in the event log, so
  * pass --prompts (a JSON map of promptId to text, or [{id, text}]) and/or
  * --result-fallback to use each turn's final report as the text.
@@ -16,7 +19,9 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 import {
+  backfillEstimates,
   buildTaskSamples,
+  estimateStats,
   calibrate,
   leaveOneOut,
   TaskEstimator,
@@ -72,6 +77,27 @@ async function get<T>(path: string): Promise<{ status: number; body: T | null }>
   return { status: res.status, body: (await res.json()) as T };
 }
 
+async function post<T>(path: string, body: unknown): Promise<T> {
+  const base = process.env.KENNEL_URL ?? "http://127.0.0.1:8787";
+  const res = await fetch(new URL(path, base), {
+    method: "POST",
+    headers: { ...headers(), "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const text = await res.text();
+  if (!res.ok) throw new Error(`POST ${path} failed with ${res.status}: ${text}`);
+  return JSON.parse(text) as T;
+}
+
+/** Replay a history file the way the server's backfill does and summarise the error. Writes nothing. */
+export function backfillSummary(h: TaskHistory): { samples: number; estimated: number; skipped: number; stats: ReturnType<typeof estimateStats> } {
+  const report = backfillEstimates(h.samples);
+  const stats = estimateStats(
+    report.rows.map((row) => ({ p50Minutes: row.estimate.p50Minutes, p80Minutes: row.estimate.p80Minutes, actualActiveMinutes: row.actualActiveMinutes })),
+  );
+  return { samples: report.considered, estimated: report.rows.length, skipped: report.skipped, stats };
+}
+
 async function loadPrompts(file: string | undefined): Promise<HistoryPrompt[]> {
   if (!file) return [];
   const parsed = JSON.parse(await readFile(file, "utf8")) as unknown;
@@ -120,7 +146,7 @@ async function history(args: Args): Promise<TaskHistory> {
   return liveHistory({ prompts: await loadPrompts(str(args.flags, "prompts")), resultFallback: args.flags.has("result-fallback") });
 }
 
-async function main(argv: string[]): Promise<void> {
+export async function estimateCli(argv: string[]): Promise<void> {
   const args = parseArgs(argv);
   if (args.command === "history") {
     const h = await history(args);
@@ -154,11 +180,20 @@ async function main(argv: string[]): Promise<void> {
     console.log(JSON.stringify(result, null, 2));
     return;
   }
-  console.log("usage: kennel-estimate history|loo|estimate (see the header of estimate-cli.ts)");
+  if (args.command === "backfill") {
+    const file = str(args.flags, "history");
+    if (file) {
+      console.log(JSON.stringify(backfillSummary(JSON.parse(await readFile(file, "utf8")) as TaskHistory), null, 2));
+      return;
+    }
+    console.log(JSON.stringify(await post("/estimates/backfill", args.flags.has("replace") ? { replace: true } : {}), null, 2));
+    return;
+  }
+  console.log("usage: kennel-estimate history|loo|estimate|backfill (see the header of estimate-cli.ts)");
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  main(process.argv.slice(2)).catch((err: unknown) => {
+  estimateCli(process.argv.slice(2)).catch((err: unknown) => {
     console.error(err instanceof Error ? err.message : err);
     process.exit(1);
   });
