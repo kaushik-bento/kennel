@@ -281,4 +281,50 @@ export function registerKennelTools(server: McpServer, api: KennelApi): void {
     },
     async () => run(() => api.digest()),
   );
+
+  server.registerTool(
+    "estimate_task",
+    {
+      title: "Estimate task time",
+      description:
+        "Estimate how long a coding-agent task will take before you send it, from Kennel's own history. Deterministic: no model call, and the same brief, repo, agent and history always give the same answer. Scores the brief with fixed features (item count, screens and files named, rebuild/redesign vs fix/remove verbs, UI vs backend, tests and e2e), finds the k most similar past prompts with BM25 text similarity plus weighted feature distance, and blends their real active durations (running to turn_completed, idle gaps removed, interrupted and errored turns excluded) with a fit on complexity. Returns p50Minutes, p80Minutes, a complexity score with the terms that drove it, and the matched past sessions as evidence.",
+      inputSchema: z.object({
+        brief: z.string().min(1).describe("The task brief you are about to send to the agent."),
+        repo: z.string().optional().describe("Repo URL or org/name. Past sessions on the same repo count more."),
+        agent: z.enum(["claude", "codex", "echo"]).optional().describe("Agent that will run it. Same-agent history counts more."),
+        k: z.number().int().positive().max(25).optional().describe("Neighbours to use. Defaults to the calibrated value."),
+      }),
+    },
+    async ({ brief, repo, agent, k }) =>
+      run(() =>
+        api.estimateTask({
+          brief,
+          ...(repo ? { repo } : {}),
+          ...(agent ? { agent } : {}),
+          ...(k !== undefined ? { k } : {}),
+        }),
+      ),
+  );
+
+  server.registerTool(
+    "task_history",
+    {
+      title: "Task history",
+      description:
+        "List the completed task samples the estimator learns from: one row per prompt with its brief, real active minutes, wall minutes, idle minutes removed, turns, output tokens, cost, files changed, approximate diff lines, and whether it ran e2e or touched UI. Also lists excluded turns and why (interrupted, errored, too short, no text).",
+      inputSchema: z.object({
+        repo: z.string().optional(),
+        agent: z.enum(["claude", "codex", "echo"]).optional(),
+        limit: z.number().int().positive().max(1000).optional().describe("Most recent N samples."),
+      }),
+    },
+    async ({ repo, agent, limit }) =>
+      run(() =>
+        api.taskHistory({
+          ...(repo ? { repo } : {}),
+          ...(agent ? { agent } : {}),
+          ...(limit !== undefined ? { limit } : {}),
+        }),
+      ),
+  );
 }

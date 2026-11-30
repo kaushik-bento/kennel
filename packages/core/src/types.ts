@@ -1,3 +1,5 @@
+import type { ExcludedTurn, TaskEstimate, TaskSample } from "./estimate/index.js";
+
 export const AGENT_KINDS = ["claude", "codex", "echo"] as const;
 export type AgentKind = (typeof AGENT_KINDS)[number];
 
@@ -185,6 +187,27 @@ export interface FinishInput {
   openPr?: boolean;
 }
 
+export interface TaskHistory {
+  samples: TaskSample[];
+  excluded: ExcludedTurn[];
+}
+
+export interface TaskHistoryQuery {
+  repo?: string;
+  agent?: string;
+  /** Most recent N samples. */
+  limit?: number;
+}
+
+export interface EstimateTaskInput {
+  /** The task brief you are about to send. */
+  brief: string;
+  repo?: string;
+  agent?: string;
+  /** Neighbours to use. Defaults to the calibrated value. */
+  k?: number;
+}
+
 /**
  * Operations exposed over HTTP and both MCP surfaces.
  * Tool handlers and the stdio proxy speak this interface only.
@@ -204,4 +227,6 @@ export interface KennelApi {
   ackFlag(id: string): Promise<FlagView>;
   getSummaries(sessionId: string, opts?: { limit?: number }): Promise<SummaryView[]>;
   digest(): Promise<DigestEntry[]>;
+  taskHistory(query?: TaskHistoryQuery): Promise<TaskHistory>;
+  estimateTask(input: EstimateTaskInput): Promise<TaskEstimate>;
 }

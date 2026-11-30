@@ -61,3 +61,12 @@ export const listFlagsSchema = z
     minSeverity: z.enum(ATTENTION_SEVERITIES).optional(),
   })
   .strict();
+
+export const estimateTaskSchema = z
+  .object({
+    brief: z.string().min(1).max(200_000),
+    repo: z.string().min(1).optional(),
+    agent: z.enum(AGENT_KINDS).optional(),
+    k: z.number().int().positive().max(25).optional(),
+  })
+  .strict();

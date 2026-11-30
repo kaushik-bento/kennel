@@ -26,6 +26,7 @@ const expected = [
   "close_session",
   "create_session",
   "digest",
+  "estimate_task",
   "finish_session",
   "get_events",
   "get_session",
@@ -36,9 +37,16 @@ const expected = [
   "resume",
   "send_prompt",
   "stop",
+  "task_history",
 ];
 if (JSON.stringify(names) !== JSON.stringify(expected)) {
   console.error("tools", names);
+  process.exit(1);
+}
+const estimated = await httpClient.callTool({ name: "estimate_task", arguments: { brief: "Fix the header typo" } });
+const estimate = JSON.parse((estimated.content as Array<{ text: string }>)[0]?.text ?? "{}") as { p50Minutes?: number };
+if (typeof estimate.p50Minutes !== "number") {
+  console.error("estimate_task", estimated);
   process.exit(1);
 }
 const created = await httpClient.callTool({

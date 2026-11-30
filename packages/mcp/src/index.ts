@@ -16,7 +16,12 @@ async function main(): Promise<void> {
   }
   const baseUrl = process.env.KENNEL_URL ?? "http://127.0.0.1:8787";
   const server = new McpServer({ name: "kennel", version: "0.1.0" });
-  registerKennelTools(server, new HttpKennelClient(baseUrl, token));
+  const extra: Record<string, string> = {};
+  if (process.env.CF_ACCESS_CLIENT_ID && process.env.CF_ACCESS_CLIENT_SECRET) {
+    extra["CF-Access-Client-Id"] = process.env.CF_ACCESS_CLIENT_ID;
+    extra["CF-Access-Client-Secret"] = process.env.CF_ACCESS_CLIENT_SECRET;
+  }
+  registerKennelTools(server, new HttpKennelClient(baseUrl, token, extra));
   const transport = new StdioServerTransport();
   await server.connect(transport);
 }

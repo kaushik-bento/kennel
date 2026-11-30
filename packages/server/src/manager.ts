@@ -1,4 +1,11 @@
 import {
+  buildTaskSamples,
+  normalizeRepo,
+  TaskEstimator,
+  type EstimateTaskInput,
+  type TaskEstimate,
+  type TaskHistory,
+  type TaskHistoryQuery,
   branchName,
   createId,
   planAfterTurn,
@@ -54,6 +61,7 @@ export class SessionManager implements KennelApi {
   private readonly releasing = new Map<string, Promise<void>>();
   private readonly triageTail = new Map<string, Promise<void>>();
   private readonly attention: AttentionService | null;
+  private historyCache: { key: number; history: TaskHistory; estimator: TaskEstimator } | null = null;
 
   constructor(
     private readonly db: KennelDb,
@@ -241,6 +249,34 @@ export class SessionManager implements KennelApi {
     this.require(sessionId);
     const limit = Math.min(100, Math.max(1, opts?.limit ?? 20));
     return Promise.resolve(this.db.listSummaries(sessionId, limit));
+  }
+
+  /** Completed task samples from every session, open or closed. Rebuilt only when new events arrive. */
+  private history(): { history: TaskHistory; estimator: TaskEstimator } {
+    const key = this.db.maxEventId();
+    if (this.historyCache?.key === key) return this.historyCache;
+    const history: TaskHistory = { samples: [], excluded: [] };
+    for (const source of this.db.historySource()) {
+      const built = buildTaskSamples(source.session, source.prompts, source.events);
+      history.samples.push(...built.samples);
+      history.excluded.push(...built.excluded);
+    }
+    history.samples.sort((a, b) => (a.startedAt < b.startedAt ? -1 : a.startedAt > b.startedAt ? 1 : a.promptId < b.promptId ? -1 : 1));
+    this.historyCache = { key, history, estimator: new TaskEstimator(history.samples) };
+    return this.historyCache;
+  }
+
+  taskHistory(query: TaskHistoryQuery = {}): Promise<TaskHistory> {
+    const { history } = this.history();
+    const repo = normalizeRepo(query.repo ?? null);
+    let samples = history.samples.filter((s) => (!repo || s.repo === repo) && (!query.agent || s.agent === query.agent));
+    if (query.limit !== undefined) samples = samples.slice(-query.limit);
+    return Promise.resolve({ samples, excluded: history.excluded });
+  }
+
+  estimateTask(input: EstimateTaskInput): Promise<TaskEstimate> {
+    if (!input.brief || !input.brief.trim()) throw new KennelError(400, "brief is required");
+    return Promise.resolve(this.history().estimator.estimate(input));
   }
 
   digest(): Promise<DigestEntry[]> {
