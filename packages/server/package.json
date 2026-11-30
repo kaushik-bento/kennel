@@ -7,7 +7,8 @@
   "license": "MIT",
   "bin": {
     "kennel": "./dist/index.js",
-    "kennel-runner": "./dist/runner.js"
+    "kennel-runner": "./dist/runner.js",
+    "kennel-estimate": "./dist/estimate-cli.js"
   },
   "exports": {
     ".": {

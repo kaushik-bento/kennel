@@ -11,6 +11,10 @@ import type {
   SendPromptInput,
   SessionView,
   SummaryView,
+  EstimateTaskInput,
+  TaskEstimate,
+  TaskHistory,
+  TaskHistoryQuery,
 } from "@kennel/core";
 
 export class KennelHttpError extends Error {
@@ -28,6 +32,8 @@ export class HttpKennelClient implements KennelApi {
   constructor(
     private readonly baseUrl: string,
     private readonly token: string,
+    /** Extra headers on every request, for example Cloudflare Access service-token headers. */
+    private readonly extraHeaders: Record<string, string> = {},
   ) {}
 
   createSession(input: CreateSessionInput): Promise<SessionView> {
@@ -111,6 +117,18 @@ export class HttpKennelClient implements KennelApi {
     return body.sessions;
   }
 
+  taskHistory(query: TaskHistoryQuery = {}): Promise<TaskHistory> {
+    const params = new URLSearchParams();
+    if (query.repo) params.set("repo", query.repo);
+    if (query.agent) params.set("agent", query.agent);
+    if (query.limit !== undefined) params.set("limit", String(query.limit));
+    return this.request("GET", `/history?${params.toString()}`);
+  }
+
+  estimateTask(input: EstimateTaskInput): Promise<TaskEstimate> {
+    return this.request("POST", "/estimate", input);
+  }
+
   private async request<T>(
     method: string,
     path: string,
@@ -120,6 +138,7 @@ export class HttpKennelClient implements KennelApi {
     const response = await fetch(new URL(path, this.baseUrl), {
       method,
       headers: {
+        ...this.extraHeaders,
         Authorization: `Bearer ${this.token}`,
         ...(body === undefined ? {} : { "Content-Type": "application/json" }),
         ...headers,

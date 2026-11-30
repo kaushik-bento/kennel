@@ -414,6 +414,44 @@ export class KennelDb {
     });
   }
 
+  /** Max event id across all sessions. Changes whenever anything new happens. */
+  maxEventId(): number {
+    const row = this.db.prepare(`SELECT COALESCE(MAX(id), 0) AS n FROM events`).get() as { n: number };
+    return Number(row.n);
+  }
+
+  /**
+   * Everything the task estimator needs, including closed sessions. Event
+   * payloads are parsed only for the types the history builder reads; other
+   * events keep their timestamp for idle-gap detection.
+   */
+  historySource(): Array<{
+    session: { id: string; repo: string; agent: string; model: string | null };
+    prompts: Array<{ id: string; text: string; mode: string }>;
+    events: Array<{ id: number; type: string; createdAt: string; data: Record<string, unknown> }>;
+  }> {
+    const sessions = this.db
+      .prepare(`SELECT id, repo, agent, model FROM sessions ORDER BY created_at ASC, id ASC`)
+      .all() as unknown as Array<{ id: string; repo: string; agent: string; model: string | null }>;
+    const prompts = this.db
+      .prepare(`SELECT id, session_id, text, mode FROM prompts ORDER BY session_id, position`)
+      .all() as unknown as Array<{ id: string; session_id: string; text: string; mode: string }>;
+    const parsed = new Set(["status", "turn_completed", "error", "tool_call"]);
+    const events = this.db
+      .prepare(`SELECT id, session_id, type, CASE WHEN type IN ('status','turn_completed','error','tool_call') THEN data_json ELSE NULL END AS data_json, created_at FROM events ORDER BY id ASC`)
+      .all() as unknown as Array<{ id: number; session_id: string; type: string; data_json: string | null; created_at: string }>;
+    const bySession = new Map<string, { prompts: Array<{ id: string; text: string; mode: string }>; events: Array<{ id: number; type: string; createdAt: string; data: Record<string, unknown> }> }>();
+    for (const s of sessions) bySession.set(s.id, { prompts: [], events: [] });
+    for (const p of prompts) bySession.get(p.session_id)?.prompts.push({ id: p.id, text: p.text, mode: p.mode });
+    for (const e of events) {
+      const bucket = bySession.get(e.session_id);
+      if (!bucket) continue;
+      const data = parsed.has(e.type) && e.data_json ? (JSON.parse(e.data_json) as Record<string, unknown>) : {};
+      bucket.events.push({ id: Number(e.id), type: e.type, createdAt: e.created_at, data });
+    }
+    return sessions.map((session) => ({ session, ...(bySession.get(session.id) ?? { prompts: [], events: [] }) }));
+  }
+
   latestEventId(sessionId: string): number {
     const row = this.db.prepare(`SELECT COALESCE(MAX(id), 0) AS n FROM events WHERE session_id = ?`).get(sessionId) as {
       n: number;

@@ -1,6 +1,6 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { ATTENTION_SEVERITIES, bearerAuthorized, KENNEL_EVENT_TYPES, type AttentionSeverity, type EventQuery, type KennelEventType } from "@kennel/core";
-import { createSessionSchema, finishSchema, sendPromptSchema } from "@kennel/core";
+import { createSessionSchema, estimateTaskSchema, finishSchema, sendPromptSchema } from "@kennel/core";
 import type { KennelConfig } from "./config.js";
 import { KennelError } from "./errors.js";
 import { handleMcp } from "./mcp-http.js";
@@ -63,6 +63,21 @@ async function handle(
           ...(min ? { minSeverity: min as AttentionSeverity } : {}),
         }),
       });
+      return;
+    }
+    if (method === "GET" && path === "/history") {
+      const limitRaw = url.searchParams.get("limit");
+      const limit = limitRaw === null ? undefined : Number(limitRaw);
+      if (limit !== undefined && (!Number.isInteger(limit) || limit < 1)) return send(res, 400, { error: "invalid limit" });
+      const repo = url.searchParams.get("repo");
+      const agent = url.searchParams.get("agent");
+      send(res, 200, await manager.taskHistory({ ...(repo ? { repo } : {}), ...(agent ? { agent } : {}), ...(limit !== undefined ? { limit } : {}) }));
+      return;
+    }
+    if (method === "POST" && path === "/estimate") {
+      const parsed = estimateTaskSchema.safeParse(await readJson(req));
+      if (!parsed.success) return send(res, 400, { error: formatZod(parsed.error.issues) });
+      send(res, 200, await manager.estimateTask(parsed.data));
       return;
     }
     if (method === "GET" && path === "/digest") {

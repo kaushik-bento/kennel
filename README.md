@@ -155,6 +155,23 @@ In Grok Bot, add a custom connector either as a remote MCP server (`http://<host
 
 Bind the control plane to localhost and put TLS and a network policy in front if anything other than the orchestrator can route to it. The Modal tokens on the control plane can create sandboxes; treat them like the kennel token.
 
+## Task estimates
+
+`estimate_task` (MCP) and `POST /estimate` (HTTP) answer "how long will this take?" from Kennel's own history, without a model call. The same brief, repo, agent and history always give the same answer.
+
+- **History** (`GET /history`, MCP `task_history`): one sample per prompt, built from the session log of every session, including closed ones. Active time runs from the prompt's `status: running` event to its `turn_completed`, extended through any background continuation turns until the next prompt starts, minus gaps between events longer than 20 minutes. Interrupted and errored turns, steers, and tasks under a minute are excluded and listed with the reason. Each sample also records turns, output tokens, cost, files edited, approximate diff lines, and whether it ran e2e or touched UI.
+- **Features** of the brief: distinct items (bullets or numbered points, else clauses), screens and files named, big-change verbs (rebuild, redesign, new) versus small-fix verbs (fix, remove, rename), UI versus backend, tests, e2e, screenshot checks, length, repo and agent. A fixed-weight complexity score (0 to 100) comes with the terms that drove it.
+- **Matching**: BM25 over the brief text plus a weighted feature distance, scaled down for a different repo or agent. The k nearest past prompts are returned as evidence with their real durations.
+- **Estimate**: the neighbours' similarity-weighted median, blended in log space with a least-squares fit of log(active minutes) on complexity, gives p50. p80 is the neighbours' 80th percentile, and at least 1.35 times p50.
+
+```bash
+curl -sS -H "Authorization: Bearer $KENNEL_TOKEN" -H "Content-Type: application/json" \
+  -d '{"brief":"Rebuild the claim screen as a Slack-style thread","repo":"BentoLabs-ai/tago-demo","agent":"claude"}' \
+  http://127.0.0.1:8787/estimate
+```
+
+`kennel-estimate` runs the same code from a shell against a server (GET requests only) or a saved history file: `kennel-estimate history --out h.json`, `kennel-estimate loo --history h.json [--calibrate]` (leave-one-out error and p80 coverage), and `kennel-estimate estimate "brief" --repo org/name --agent claude`.
+
 ## Environment profiles
 
 A profile teaches a session how to run a repo's tests. Profiles are YAML files in `KENNEL_ENV_DIR` (or `./environments` when that directory exists). Each one matches a repository URL and describes apt packages, language runtimes, local services, setup commands, check tiers, and cache directories. `environments/example.yaml` is a generic example. Keep real profiles outside this repository.
