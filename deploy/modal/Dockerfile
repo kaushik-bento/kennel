@@ -20,4 +20,7 @@ RUN npx -y playwright@1.62.1 install --with-deps chromium && npx -y playwright@1
 RUN curl -fsSL https://claude.ai/install.sh | bash
 RUN curl -fsSL https://chatgpt.com/codex/install.sh | sh
 RUN git init -q /opt/kennel && cd /opt/kennel && git fetch -q --depth 1 @@KENNEL_REPO_URL@@ @@KENNEL_GIT_SHA@@ && git checkout -q FETCH_HEAD && npm ci && npm run build
+# Shared agent skills from agent-skills/tago-ui. Claude loads them as a local
+# plugin (adapters/claude.ts); Codex reads the admin skills dir /etc/codex/skills.
+RUN mkdir -p /etc/codex && ln -sfn /opt/kennel/agent-skills/tago-ui/skills /etc/codex/skills
 WORKDIR /opt/kennel
