@@ -1,0 +1,52 @@
+{
+  "flags": [
+    {
+      "id": "flag-1",
+      "sessionId": "af3c5854-a2cb-4d11-3df4-5fcda1cab539",
+      "promptId": "p-0",
+      "severity": "urgent",
+      "reasons": [
+        {
+          "kind": "stuck",
+          "summary": "No progress for 45 minutes on the same failing test",
+          "evidence": "synthetic evidence"
+        }
+      ],
+      "suggestedAction": "Check the test runner output and steer",
+      "createdAt": "2026-11-30T22:00:00.000Z",
+      "acknowledgedAt": null
+    },
+    {
+      "id": "flag-2",
+      "sessionId": "a1e29dea-24ed-4750-97c9-234689c8ebff",
+      "promptId": "p-1",
+      "severity": "warn",
+      "reasons": [
+        {
+          "kind": "scope",
+          "summary": "Edited files outside the requested area",
+          "evidence": "synthetic evidence"
+        }
+      ],
+      "suggestedAction": "Review the diff before merging",
+      "createdAt": "2026-11-30T21:20:00.000Z",
+      "acknowledgedAt": null
+    },
+    {
+      "id": "flag-3",
+      "sessionId": "a30dffb8-ec0f-4056-e669-30298d5af7ff",
+      "promptId": "p-2",
+      "severity": "info",
+      "reasons": [
+        {
+          "kind": "note",
+          "summary": "Skipped e2e run",
+          "evidence": "synthetic evidence"
+        }
+      ],
+      "suggestedAction": "Run e2e before merge",
+      "createdAt": "2026-11-30T20:40:00.000Z",
+      "acknowledgedAt": null
+    }
+  ]
+}

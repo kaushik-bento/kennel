@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agent workload</title>
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<header class="top">
+  <div><h1>Agent workload</h1><span id="updated" class="muted"></span></div>
+  <div class="right">
+    <div class="seg" role="group" aria-label="Window">
+      <button data-win="today" aria-pressed="true">Today</button><button data-win="week" aria-pressed="false">7 days</button>
+    </div>
+    <a href="/logout" class="logout" id="logout">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
+      Log out</a>
+  </div>
+</header>
+<main>
+  <p id="error" class="banner" hidden></p>
+  <section id="hero" class="hero"></section>
+  <section class="panel"><h2>Needs attention</h2><div id="attention"></div></section>
+  <section class="panel"><h2>Sessions</h2><div id="table" class="table"></div><button id="showall" class="linkbtn" hidden></button></section>
+  <section class="panel"><h2>Active hours, last 7 days</h2><div id="chart"></div></section>
+</main>
+<aside id="drawer" class="drawer" hidden aria-label="Session detail"></aside>
+<script src="/app.js"></script>
+</body>
+</html>

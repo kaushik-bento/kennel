@@ -1,0 +1,220 @@
+{
+  "sessions": [
+    {
+      "id": "00039722-ebb7-44a0-35e6-bab80922885f",
+      "repo": "BentoLabs-ai/claims-engine",
+      "agent": "claude",
+      "state": "running",
+      "sessionSummary": "Writing tests for the denial classifier",
+      "openFlags": 0,
+      "highestSeverity": null
+    },
+    {
+      "id": "af3c5854-a2cb-4d11-3df4-5fcda1cab539",
+      "repo": "BentoLabs-ai/claims-engine",
+      "agent": "claude",
+      "state": "running",
+      "sessionSummary": "Building the payer settings page",
+      "openFlags": 1,
+      "highestSeverity": "urgent"
+    },
+    {
+      "id": "ec228696-ceb2-41f7-8357-ec54c0dab041",
+      "repo": "BentoLabs-ai/payer-portal",
+      "agent": "codex",
+      "state": "running",
+      "sessionSummary": "Tightening types in the EHR adapter",
+      "openFlags": 0,
+      "highestSeverity": null
+    },
+    {
+      "id": "5f4b806a-55db-4d65-550e-270f09664c32",
+      "repo": "BentoLabs-ai/payer-portal",
+      "agent": "claude",
+      "state": "running",
+      "sessionSummary": "Writing tests for the denial classifier",
+      "openFlags": 0,
+      "highestSeverity": null
+    },
+    {
+      "id": "bab19534-e0ba-40f0-4603-8f8572fe8240",
+      "repo": "BentoLabs-ai/payer-portal",
+      "agent": "claude",
+      "state": "running",
+      "sessionSummary": "Refactoring the eligibility check into a shared helper",
+      "openFlags": 0,
+      "highestSeverity": null
+    },
+    {
+      "id": "5d8f0328-5818-4aa1-eca2-83cd871c2a61",
+      "repo": "BentoLabs-ai/tagohealth-site",
+      "agent": "codex",
+      "state": "queued",
+      "sessionSummary": "Building the payer settings page",
+      "openFlags": 0,
+      "highestSeverity": null
+    },
+    {
+      "id": "55236a58-881a-49d3-3bb4-e8100aca7534",
+      "repo": "BentoLabs-ai/claims-engine",
+      "agent": "claude",
+      "state": "queued",
+      "sessionSummary": "Writing tests for the denial classifier",
+      "openFlags": 0,
+      "highestSeverity": null
+    },
+    {
+      "id": "81446192-b061-4f08-658f-b54ead244049",
+      "repo": "BentoLabs-ai/tagohealth-site",
+      "agent": "claude",
+      "state": "idle",
+      "sessionSummary": "Building the payer settings page",
+      "openFlags": 0,
+      "highestSeverity": null
+    },
+    {
+      "id": "cb72d794-e0a7-41c6-d1b6-13e61bb26824",
+      "repo": "BentoLabs-ai/payer-portal",
+      "agent": "codex",
+      "state": "idle",
+      "sessionSummary": "Adding retries to the claims sync job",
+      "openFlags": 0,
+      "highestSeverity": null
+    },
+    {
+      "id": "a1e29dea-24ed-4750-97c9-234689c8ebff",
+      "repo": "BentoLabs-ai/payer-portal",
+      "agent": "claude",
+      "state": "idle",
+      "sessionSummary": "Tightening types in the EHR adapter",
+      "openFlags": 1,
+      "highestSeverity": "warn"
+    },
+    {
+      "id": "c2d945fc-4682-402a-3f90-137758d00067",
+      "repo": "BentoLabs-ai/claims-engine",
+      "agent": "claude",
+      "state": "idle",
+      "sessionSummary": "Building the payer settings page",
+      "openFlags": 0,
+      "highestSeverity": null
+    },
+    {
+      "id": "b001a8ca-3cf0-4e1d-3c33-5fbadcb2e4ef",
+      "repo": "BentoLabs-ai/tago-demo",
+      "agent": "codex",
+      "state": "idle",
+      "sessionSummary": "Tightening types in the EHR adapter",
+      "openFlags": 0,
+      "highestSeverity": null
+    },
+    {
+      "id": "a30dffb8-ec0f-4056-e669-30298d5af7ff",
+      "repo": "BentoLabs-ai/tagohealth-site",
+      "agent": "claude",
+      "state": "idle",
+      "sessionSummary": "Adding retries to the claims sync job",
+      "openFlags": 1,
+      "highestSeverity": "info"
+    },
+    {
+      "id": "357cbd80-907d-40d6-c4f8-b3614456b6cd",
+      "repo": "BentoLabs-ai/tago-demo",
+      "agent": "claude",
+      "state": "idle",
+      "sessionSummary": "Tightening types in the EHR adapter",
+      "openFlags": 0,
+      "highestSeverity": null
+    },
+    {
+      "id": "2179814c-b017-4e49-097c-e2152e0cdc82",
+      "repo": "BentoLabs-ai/claims-engine",
+      "agent": "codex",
+      "state": "idle",
+      "sessionSummary": "Building the payer settings page",
+      "openFlags": 0,
+      "highestSeverity": null
+    },
+    {
+      "id": "3f8aeede-ba48-4e1d-65f7-3c186d2867a6",
+      "repo": "BentoLabs-ai/tagohealth-site",
+      "agent": "claude",
+      "state": "idle",
+      "sessionSummary": "Writing tests for the denial classifier",
+      "openFlags": 0,
+      "highestSeverity": null
+    },
+    {
+      "id": "bc21e6fc-55c4-4b9a-6c39-32d92bd44fcc",
+      "repo": "BentoLabs-ai/claims-engine",
+      "agent": "claude",
+      "state": "error",
+      "sessionSummary": "Migrating the scheduler to the new queue",
+      "openFlags": 0,
+      "highestSeverity": null
+    },
+    {
+      "id": "eb17004c-3314-4a52-22a8-7f588d788eb0",
+      "repo": "BentoLabs-ai/kennel",
+      "agent": "codex",
+      "state": "error",
+      "sessionSummary": "Adding retries to the claims sync job",
+      "openFlags": 0,
+      "highestSeverity": null
+    },
+    {
+      "id": "7258e682-2a85-4a9a-858f-8fbfee5a81b9",
+      "repo": "BentoLabs-ai/claims-engine",
+      "agent": "claude",
+      "state": "stopped",
+      "sessionSummary": "Refactoring the eligibility check into a shared helper",
+      "openFlags": 0,
+      "highestSeverity": null
+    },
+    {
+      "id": "4c808926-8aac-433e-b911-4a78bb683c57",
+      "repo": "BentoLabs-ai/tago-demo",
+      "agent": "claude",
+      "state": "stopped",
+      "sessionSummary": "Migrating the scheduler to the new queue",
+      "openFlags": 0,
+      "highestSeverity": null
+    },
+    {
+      "id": "d2a75f30-ea5a-4e8f-ae4f-f579a9b20674",
+      "repo": "BentoLabs-ai/claims-engine",
+      "agent": "codex",
+      "state": "stopped",
+      "sessionSummary": "Tightening types in the EHR adapter",
+      "openFlags": 0,
+      "highestSeverity": null
+    },
+    {
+      "id": "0979e976-22ce-4148-1bb5-15b87a70026e",
+      "repo": "BentoLabs-ai/tago-demo",
+      "agent": "claude",
+      "state": "stopped",
+      "sessionSummary": "Adding retries to the claims sync job",
+      "openFlags": 0,
+      "highestSeverity": null
+    },
+    {
+      "id": "33c48c0e-acc7-43e4-74d3-fe73ea9a6c2f",
+      "repo": "BentoLabs-ai/tagohealth-site",
+      "agent": "claude",
+      "state": "idle",
+      "sessionSummary": "Building the payer settings page",
+      "openFlags": 0,
+      "highestSeverity": null
+    },
+    {
+      "id": "0fa967fc-3ae9-4cec-f96f-2705c980ecf0",
+      "repo": "BentoLabs-ai/tagohealth-site",
+      "agent": "codex",
+      "state": "running",
+      "sessionSummary": "Writing tests for the denial classifier",
+      "openFlags": 0,
+      "highestSeverity": null
+    }
+  ]
+}

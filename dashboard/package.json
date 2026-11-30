@@ -1,0 +1,17 @@
+{
+  "name": "agent-dashboard",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "dev": "KENNEL_FIXTURE_DIR=fixtures DASHBOARD_PASSWORD=dev SESSION_SECRET=dev-secret node server.mjs",
+    "test": "node --test test/*.test.mjs",
+    "e2e": "playwright test --config e2e/playwright.config.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.62.1"
+  }
+}
