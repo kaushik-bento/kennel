@@ -11,8 +11,13 @@ import type {
   SendPromptInput,
   SessionView,
   SummaryView,
+  EstimateAccuracy,
+  EstimateBackfillResult,
+  EstimateQuery,
+  EstimateRecord,
   EstimateTaskInput,
-  TaskEstimate,
+  LinkEstimateInput,
+  LoggedTaskEstimate,
   TaskHistory,
   TaskHistoryQuery,
 } from "@kennel/core";
@@ -125,8 +130,26 @@ export class HttpKennelClient implements KennelApi {
     return this.request("GET", `/history?${params.toString()}`);
   }
 
-  estimateTask(input: EstimateTaskInput): Promise<TaskEstimate> {
+  estimateTask(input: EstimateTaskInput): Promise<LoggedTaskEstimate> {
     return this.request("POST", "/estimate", input);
+  }
+
+  linkEstimate(id: string, input: LinkEstimateInput): Promise<EstimateRecord> {
+    return this.request("POST", `/estimates/${encodeURIComponent(id)}/link`, input);
+  }
+
+  estimateAccuracy(query: EstimateQuery = {}): Promise<EstimateAccuracy> {
+    const params = new URLSearchParams();
+    if (query.source) params.set("source", query.source);
+    if (query.repo) params.set("repo", query.repo);
+    if (query.agent) params.set("agent", query.agent);
+    if (query.limit !== undefined) params.set("limit", String(query.limit));
+    if (query.linked !== undefined) params.set("linked", String(query.linked));
+    return this.request("GET", `/estimates?${params.toString()}`);
+  }
+
+  backfillEstimates(opts: { replace?: boolean } = {}): Promise<EstimateBackfillResult> {
+    return this.request("POST", "/estimates/backfill", opts.replace ? { replace: true } : {});
   }
 
   private async request<T>(

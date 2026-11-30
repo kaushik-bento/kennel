@@ -1,10 +1,23 @@
 import {
+  backfillEstimates,
+  briefHash,
+  briefLabel,
   buildTaskSamples,
+  estimateComparables,
+  estimateError,
+  estimateStats,
   normalizeRepo,
   TaskEstimator,
+  type EstimateAccuracy,
+  type EstimateBackfillResult,
+  type EstimateQuery,
+  type EstimateRecord,
   type EstimateTaskInput,
+  type LinkEstimateInput,
+  type LoggedTaskEstimate,
   type TaskEstimate,
   type TaskHistory,
+  type TaskSample,
   type TaskHistoryQuery,
   branchName,
   createId,
@@ -31,7 +44,7 @@ import type { AgentEvent, RunningAgent } from "./adapters/types.js";
 import { Actor } from "./actor.js";
 import { EventBus } from "./bus.js";
 import type { KennelConfig } from "./config.js";
-import { KennelDb, type PromptRow, type SessionRow } from "./db.js";
+import { KennelDb, type EstimateActual, type EstimateInsert, type PromptRow, type SessionRow } from "./db.js";
 import { KennelError } from "./errors.js";
 import type { AgentConnection, SandboxBackend } from "./sandbox/index.js";
 import { finalAssistantText, heuristicHit, terminalTurn } from "./triage/heuristic.js";
@@ -61,7 +74,10 @@ export class SessionManager implements KennelApi {
   private readonly releasing = new Map<string, Promise<void>>();
   private readonly triageTail = new Map<string, Promise<void>>();
   private readonly attention: AttentionService | null;
-  private historyCache: { key: number; history: TaskHistory; estimator: TaskEstimator } | null = null;
+  private historyCache: HistoryCache | null = null;
+  private backfillTimer: NodeJS.Timeout | null = null;
+  private backfillTail: Promise<unknown> = Promise.resolve();
+  private closed = false;
 
   constructor(
     private readonly db: KennelDb,
@@ -98,7 +114,27 @@ export class SessionManager implements KennelApi {
     });
   }
 
+  /** Backfill the estimate log in the background after boot. Samples that already have a backfill row are skipped. */
+  scheduleEstimateBackfill(): void {
+    this.backfillTimer = setTimeout(() => {
+      this.backfillTimer = null;
+      this.backfillEstimates().then(
+        (result) => {
+          if (result.written > 0) console.log(`[kennel] estimate backfill: ${result.written} written, ${result.skipped} skipped, ${result.total} total`);
+        },
+        (err: unknown) => {
+          if (!this.closed) console.warn(`[kennel] estimate backfill failed: ${err instanceof Error ? err.message : String(err)}`);
+        },
+      );
+    }, 0);
+    this.backfillTimer.unref?.();
+  }
+
   async shutdown(): Promise<void> {
+    this.closed = true;
+    if (this.backfillTimer) clearTimeout(this.backfillTimer);
+    this.backfillTimer = null;
+    await this.backfillTail.catch(() => undefined);
     for (const timer of this.idleTimers.values()) clearTimeout(timer);
     this.idleTimers.clear();
     const agents = [...this.live.values()];
@@ -167,6 +203,7 @@ export class SessionManager implements KennelApi {
   sendPrompt(id: string, input: SendPromptInput): Promise<PromptResult> {
     return this.actor.run(async () => {
       const session = this.require(id);
+      if (input.estimateId) this.requireLiveEstimate(input.estimateId);
       const live = this.live.get(id);
       this.cancelIdleRelease(id);
       const plan = planPrompt({
@@ -180,6 +217,8 @@ export class SessionManager implements KennelApi {
       if (plan.type === "steer") {
         if (!live || live.stopRequested) throw new KennelError(409, "no active turn to steer");
         const prompt = this.insertPrompt(id, input.text, "steer", "done");
+        // A steer joins the running task, so the estimate is measured against that task.
+        if (input.estimateId) this.db.linkEstimate(input.estimateId, id, live.currentPromptId ?? prompt.id);
         if (live.provisioning) live.pendingSteers.push(input.text);
         else await live.agent.steer(input.text);
         this.record(id, "status", { state: "running", queueDepth: this.db.queueDepth(id), steer: input.text, promptId: prompt.id }, undefined);
@@ -191,6 +230,7 @@ export class SessionManager implements KennelApi {
         };
       }
       const prompt = this.insertPrompt(id, input.text, input.mode, "queued");
+      if (input.estimateId) this.db.linkEstimate(input.estimateId, id, prompt.id);
       if (plan.type === "enqueue") {
         if (session.state !== plan.state) this.db.setState(id, plan.state, null);
         this.record(id, "status", { state: plan.state, queueDepth: this.db.queueDepth(id), promptId: prompt.id }, undefined);
@@ -252,17 +292,22 @@ export class SessionManager implements KennelApi {
   }
 
   /** Completed task samples from every session, open or closed. Rebuilt only when new events arrive. */
-  private history(): { history: TaskHistory; estimator: TaskEstimator } {
+  private history(): HistoryCache {
     const key = this.db.maxEventId();
     if (this.historyCache?.key === key) return this.historyCache;
     const history: TaskHistory = { samples: [], excluded: [] };
+    const opts = this.config.estimateMinActiveMinutes === undefined ? {} : { minActiveMinutes: this.config.estimateMinActiveMinutes };
     for (const source of this.db.historySource()) {
-      const built = buildTaskSamples(source.session, source.prompts, source.events);
+      const built = buildTaskSamples(source.session, source.prompts, source.events, opts);
       history.samples.push(...built.samples);
       history.excluded.push(...built.excluded);
     }
     history.samples.sort((a, b) => (a.startedAt < b.startedAt ? -1 : a.startedAt > b.startedAt ? 1 : a.promptId < b.promptId ? -1 : 1));
-    this.historyCache = { key, history, estimator: new TaskEstimator(history.samples) };
+    const samplesByPrompt = new Map(history.samples.map((sample) => [sample.promptId, sample]));
+    const excludedByPrompt = new Map<string, string>();
+    for (const turn of history.excluded) if (turn.promptId) excludedByPrompt.set(turn.promptId, turn.reason);
+    this.historyCache = { key, history, estimator: new TaskEstimator(history.samples), samplesByPrompt, excludedByPrompt };
+    this.reconcileEstimates(this.historyCache);
     return this.historyCache;
   }
 
@@ -274,9 +319,142 @@ export class SessionManager implements KennelApi {
     return Promise.resolve({ samples, excluded: history.excluded });
   }
 
-  estimateTask(input: EstimateTaskInput): Promise<TaskEstimate> {
+  /** Estimate a brief and log it. Every estimate returned gets a row in the estimate log. */
+  estimateTask(input: EstimateTaskInput): Promise<LoggedTaskEstimate> {
     if (!input.brief || !input.brief.trim()) throw new KennelError(400, "brief is required");
-    return Promise.resolve(this.history().estimator.estimate(input));
+    if (input.promptId && !input.sessionId) throw new KennelError(400, "promptId needs sessionId");
+    if (input.sessionId) this.requireLinkTarget(input.sessionId, input.promptId);
+    const estimate = this.history().estimator.estimate({
+      brief: input.brief,
+      ...(input.repo !== undefined ? { repo: input.repo } : {}),
+      ...(input.agent !== undefined ? { agent: input.agent } : {}),
+      ...(input.k !== undefined ? { k: input.k } : {}),
+    });
+    const now = new Date().toISOString();
+    const row: EstimateInsert = {
+      ...estimateRow(`est_${createId()}`, now, "live", input.brief, normalizeRepo(input.repo ?? null), input.agent ?? null, estimate),
+      sessionId: input.sessionId ?? null,
+      promptId: input.promptId ?? null,
+      linkedAt: input.sessionId ? now : null,
+    };
+    this.db.insertEstimate(row);
+    return Promise.resolve({ estimateId: row.id, ...estimate });
+  }
+
+  /** Link a live estimate to a session, and to a prompt or else the next prompt sent after the estimate. */
+  linkEstimate(id: string, input: LinkEstimateInput): Promise<EstimateRecord> {
+    this.requireLiveEstimate(id);
+    this.requireLinkTarget(input.sessionId, input.promptId);
+    this.db.linkEstimate(id, input.sessionId, input.promptId ?? null);
+    this.reconcileEstimates(this.history());
+    return Promise.resolve(this.db.getEstimate(id) as EstimateRecord);
+  }
+
+  estimateAccuracy(query: EstimateQuery = {}): Promise<EstimateAccuracy> {
+    this.reconcileEstimates(this.history());
+    const limit = Math.min(2000, Math.max(1, Math.floor(query.limit ?? 200)));
+    const repo = normalizeRepo(query.repo ?? null);
+    const rows = this.db.listEstimates({
+      ...(query.source && query.source !== "all" ? { source: query.source } : {}),
+      ...(repo ? { repo } : {}),
+      ...(query.agent ? { agent: query.agent } : {}),
+      ...(query.linked !== undefined ? { linked: query.linked } : {}),
+    });
+    return Promise.resolve({
+      rows: rows.slice(0, limit),
+      summary: {
+        live: estimateStats(rows.filter((row) => row.source === "live")),
+        backfill: estimateStats(rows.filter((row) => row.source === "backfill")),
+        all: estimateStats(rows),
+      },
+    });
+  }
+
+  /**
+   * Time-respecting backfill: each completed sample is estimated from only the
+   * samples that finished strictly before it started, and stored with its actual. One row
+   * per prompt; without replace, prompts that already have a row are skipped.
+   * Live rows are never touched. Runs are serialized and yield between samples.
+   */
+  backfillEstimates(opts: { replace?: boolean } = {}): Promise<EstimateBackfillResult> {
+    const run = this.backfillTail.catch(() => undefined).then(() => this.runBackfill(Boolean(opts.replace)));
+    this.backfillTail = run;
+    return run;
+  }
+
+  private async runBackfill(replace: boolean): Promise<EstimateBackfillResult> {
+    const { history } = this.history();
+    const existing = replace ? new Set<string>() : this.db.backfillPromptIds();
+    const usable = history.samples.filter((sample) => sample.activeMinutes > 0);
+    const targets = usable.filter((sample) => !existing.has(sample.promptId));
+    let written = 0;
+    let skipped = 0;
+    for (const target of targets) {
+      if (this.closed) break;
+      const report = backfillEstimates(usable, {}, { include: (sample) => sample.promptId === target.promptId });
+      skipped += report.skipped;
+      for (const row of report.rows) {
+        this.db.upsertBackfillEstimate(backfillRow(row.sample, row.estimate));
+        written += 1;
+      }
+      await new Promise((resolve) => setImmediate(resolve));
+    }
+    return { written, unchanged: usable.length - targets.length, skipped, total: this.closed ? written : this.db.countEstimates("backfill") };
+  }
+
+  /**
+   * Fill in actuals for linked live estimates from the current history.
+   * Idempotent: a row is written only when what it should hold changed.
+   */
+  private reconcileEstimates(cache: HistoryCache): void {
+    for (const row of this.db.linkedLiveEstimates()) {
+      let promptId = row.promptId;
+      if (!promptId && row.sessionId) {
+        promptId = this.db.nextPromptSince(row.sessionId, row.createdAt);
+        if (!promptId) continue;
+        this.db.setEstimatePrompt(row.id, promptId);
+      }
+      if (!promptId) continue;
+      const next = this.actualFor(row, promptId, cache);
+      if (!sameActual(row, next)) this.db.setEstimateActual(row.id, next);
+    }
+  }
+
+  private actualFor(row: EstimateRecord, promptId: string, cache: HistoryCache): EstimateActual {
+    const pending: EstimateActual = {
+      actualActiveMinutes: null, actualWallMinutes: null, actualStatus: null, actualAt: null, errorMinutes: null, absErrorMinutes: null, withinP80: null,
+    };
+    const sample = cache.samplesByPrompt.get(promptId);
+    if (sample) {
+      const err = estimateError(row.p50Minutes, row.p80Minutes, sample.activeMinutes);
+      return {
+        actualActiveMinutes: sample.activeMinutes,
+        actualWallMinutes: sample.wallMinutes,
+        actualStatus: "completed",
+        actualAt: sample.finishedAt,
+        ...err,
+      };
+    }
+    let reason = cache.excludedByPrompt.get(promptId);
+    if (!reason && this.db.getPrompt(promptId)?.status === "cancelled") reason = "cancelled";
+    if (!reason) return pending;
+    const status = `excluded:${reason}` as const;
+    return { ...pending, actualStatus: status, actualAt: row.actualStatus === status ? row.actualAt : new Date().toISOString() };
+  }
+
+  private requireLiveEstimate(id: string): EstimateRecord {
+    const row = this.db.getEstimate(id);
+    if (!row) throw new KennelError(404, `estimate not found: ${id}`);
+    if (row.source !== "live") throw new KennelError(409, "backfill estimates are already linked to their sample");
+    return row;
+  }
+
+  private requireLinkTarget(sessionId: string, promptId: string | undefined): void {
+    if (!this.db.getSession(sessionId)) throw new KennelError(404, `session not found: ${sessionId}`);
+    if (promptId) {
+      const prompt = this.db.getPrompt(promptId);
+      if (!prompt || prompt.sessionId !== sessionId) throw new KennelError(404, `prompt not found in session ${sessionId}: ${promptId}`);
+    }
   }
 
   digest(): Promise<DigestEntry[]> {
@@ -808,4 +986,73 @@ function eventReadOptions(opts: EventQuery): { limit: number; types?: EventQuery
     ...(opts.types && opts.types.length > 0 ? { types: opts.types } : {}),
     includeRaw: opts.includeRaw === true,
   };
+}
+
+interface HistoryCache {
+  key: number;
+  history: TaskHistory;
+  estimator: TaskEstimator;
+  samplesByPrompt: Map<string, TaskSample>;
+  excludedByPrompt: Map<string, string>;
+}
+
+function estimateRow(
+  id: string,
+  createdAt: string,
+  source: EstimateInsert["source"],
+  brief: string,
+  repo: string | null,
+  agent: string | null,
+  estimate: TaskEstimate,
+): EstimateInsert {
+  return {
+    id,
+    createdAt,
+    source,
+    briefHash: briefHash(brief),
+    briefLabel: briefLabel(brief),
+    repo,
+    agent,
+    k: estimate.params.k,
+    p50Minutes: estimate.p50Minutes,
+    p80Minutes: estimate.p80Minutes,
+    complexity: estimate.complexity.score,
+    comparables: estimateComparables(estimate),
+    sessionId: null,
+    promptId: null,
+    linkedAt: null,
+    actualActiveMinutes: null,
+    actualWallMinutes: null,
+    actualStatus: null,
+    actualAt: null,
+    errorMinutes: null,
+    absErrorMinutes: null,
+    withinP80: null,
+  };
+}
+
+function backfillRow(sample: TaskSample, estimate: TaskEstimate): EstimateInsert {
+  return {
+    ...estimateRow(`est_${createId()}`, sample.startedAt, "backfill", sample.text, sample.repo, sample.agent, estimate),
+    sessionId: sample.sessionId,
+    promptId: sample.promptId,
+    linkedAt: sample.startedAt,
+    actualActiveMinutes: sample.activeMinutes,
+    actualWallMinutes: sample.wallMinutes,
+    actualStatus: "completed",
+    actualAt: sample.finishedAt,
+    ...estimateError(estimate.p50Minutes, estimate.p80Minutes, sample.activeMinutes),
+  };
+}
+
+function sameActual(row: EstimateRecord, next: EstimateActual): boolean {
+  return (
+    row.actualActiveMinutes === next.actualActiveMinutes &&
+    row.actualWallMinutes === next.actualWallMinutes &&
+    row.actualStatus === next.actualStatus &&
+    row.actualAt === next.actualAt &&
+    row.errorMinutes === next.errorMinutes &&
+    row.absErrorMinutes === next.absErrorMinutes &&
+    row.withinP80 === next.withinP80
+  );
 }

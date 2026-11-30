@@ -43,6 +43,8 @@ export interface KennelConfig {
   envAutobuild: boolean;
   /** Modal secret with only a GitHub token, used when the process has no GITHUB_TOKEN. */
   buildSecret?: string;
+  /** Turns shorter than this many active minutes are not task samples. Default 1. Tests lower it so echo turns count. */
+  estimateMinActiveMinutes?: number;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): KennelConfig {

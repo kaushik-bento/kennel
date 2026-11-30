@@ -33,6 +33,7 @@ export const sendPromptSchema = z
   .object({
     text: z.string().min(1),
     mode: z.enum(["queue", "steer"]),
+    estimateId: z.string().min(1).optional(),
   })
   .strict();
 
@@ -68,5 +69,20 @@ export const estimateTaskSchema = z
     repo: z.string().min(1).optional(),
     agent: z.enum(AGENT_KINDS).optional(),
     k: z.number().int().positive().max(25).optional(),
+    sessionId: z.string().min(1).optional(),
+    promptId: z.string().min(1).optional(),
+  })
+  .strict();
+
+export const linkEstimateSchema = z
+  .object({
+    sessionId: z.string().min(1),
+    promptId: z.string().min(1).optional(),
+  })
+  .strict();
+
+export const backfillEstimatesSchema = z
+  .object({
+    replace: z.boolean().optional(),
   })
   .strict();

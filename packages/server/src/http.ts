@@ -1,6 +1,14 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { ATTENTION_SEVERITIES, bearerAuthorized, KENNEL_EVENT_TYPES, type AttentionSeverity, type EventQuery, type KennelEventType } from "@kennel/core";
-import { createSessionSchema, estimateTaskSchema, finishSchema, sendPromptSchema } from "@kennel/core";
+import {
+  backfillEstimatesSchema,
+  createSessionSchema,
+  estimateTaskSchema,
+  finishSchema,
+  linkEstimateSchema,
+  sendPromptSchema,
+  type EstimateQuery,
+} from "@kennel/core";
 import type { KennelConfig } from "./config.js";
 import { KennelError } from "./errors.js";
 import { handleMcp } from "./mcp-http.js";
@@ -78,6 +86,25 @@ async function handle(
       const parsed = estimateTaskSchema.safeParse(await readJson(req));
       if (!parsed.success) return send(res, 400, { error: formatZod(parsed.error.issues) });
       send(res, 200, await manager.estimateTask(parsed.data));
+      return;
+    }
+    if (method === "GET" && path === "/estimates") {
+      const query = estimateQuery(url);
+      if (typeof query === "string") return send(res, 400, { error: query });
+      send(res, 200, await manager.estimateAccuracy(query));
+      return;
+    }
+    if (method === "POST" && path === "/estimates/backfill") {
+      const parsed = backfillEstimatesSchema.safeParse(await readJson(req));
+      if (!parsed.success) return send(res, 400, { error: formatZod(parsed.error.issues) });
+      send(res, 200, await manager.backfillEstimates(parsed.data.replace ? { replace: true } : {}));
+      return;
+    }
+    const estimateLink = /^\/estimates\/([^/]+)\/link$/.exec(path);
+    if (method === "POST" && estimateLink?.[1]) {
+      const parsed = linkEstimateSchema.safeParse(await readJson(req));
+      if (!parsed.success) return send(res, 400, { error: formatZod(parsed.error.issues) });
+      send(res, 200, await manager.linkEstimate(decodeURIComponent(estimateLink[1]), parsed.data));
       return;
     }
     if (method === "GET" && path === "/digest") {
@@ -173,6 +200,31 @@ function parseAfter(url: URL, req: IncomingMessage): number {
     throw new KennelError(400, "invalid event cursor");
   }
   return after;
+}
+
+function estimateQuery(url: URL): EstimateQuery | string {
+  const query: EstimateQuery = {};
+  const source = url.searchParams.get("source");
+  if (source !== null) {
+    if (source !== "live" && source !== "backfill" && source !== "all") return "invalid source (expected live, backfill, or all)";
+    query.source = source;
+  }
+  const repo = url.searchParams.get("repo");
+  if (repo) query.repo = repo;
+  const agent = url.searchParams.get("agent");
+  if (agent) query.agent = agent;
+  const limitRaw = url.searchParams.get("limit");
+  if (limitRaw !== null) {
+    const limit = Number(limitRaw);
+    if (!Number.isInteger(limit) || limit < 1 || limit > 2000) return "invalid limit (1 to 2000)";
+    query.limit = limit;
+  }
+  const linked = url.searchParams.get("linked");
+  if (linked !== null) {
+    if (linked !== "true" && linked !== "false") return "invalid linked (expected true or false)";
+    query.linked = linked === "true";
+  }
+  return query;
 }
 
 function eventQuery(url: URL, req: IncomingMessage): EventQuery | string {

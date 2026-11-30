@@ -30,6 +30,7 @@ export async function createKennel(options?: {
   const backend = await createSandboxBackend(config, adapters, options?.modalHost);
   const manager = new SessionManager(db, backend, config);
   manager.recover();
+  manager.scheduleEstimateBackfill();
   const server = createHttpServer(config, manager);
   return {
     config,

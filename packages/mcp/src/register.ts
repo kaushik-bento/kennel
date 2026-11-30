@@ -104,9 +104,14 @@ export function registerKennelTools(server: McpServer, api: KennelApi): void {
         sessionId: z.string(),
         text: z.string().describe("The instruction to give the coding agent."),
         mode: z.enum(["queue", "steer"]).describe("queue waits its turn; steer redirects the active turn."),
+        estimateId: z
+          .string()
+          .optional()
+          .describe("estimateId from estimate_task. Links that estimate to this prompt so its real duration is recorded against it."),
       }),
     },
-    async ({ sessionId, text, mode }) => run(() => api.sendPrompt(sessionId, { text, mode })),
+    async ({ sessionId, text, mode, estimateId }) =>
+      run(() => api.sendPrompt(sessionId, { text, mode, ...(estimateId ? { estimateId } : {}) })),
   );
 
   server.registerTool(
@@ -287,21 +292,70 @@ export function registerKennelTools(server: McpServer, api: KennelApi): void {
     {
       title: "Estimate task time",
       description:
-        "Estimate how long a coding-agent task will take before you send it, from Kennel's own history. Deterministic: no model call, and the same brief, repo, agent and history always give the same answer. Scores the brief with fixed features (item count, screens and files named, rebuild/redesign vs fix/remove verbs, UI vs backend, tests and e2e), finds the k most similar past prompts with BM25 text similarity plus weighted feature distance, and blends their real active durations (running to turn_completed, idle gaps removed, interrupted and errored turns excluded) with a fit on complexity. Returns p50Minutes, p80Minutes, a complexity score with the terms that drove it, and the matched past sessions as evidence.",
+        "Estimate how long a coding-agent task will take before you send it, from Kennel's own history. Deterministic: no model call, and the same brief, repo, agent and history always give the same answer. Scores the brief with fixed features (item count, screens and files named, rebuild/redesign vs fix/remove verbs, UI vs backend, tests and e2e), finds the k most similar past prompts with BM25 text similarity plus weighted feature distance, and blends their real active durations (running to turn_completed, idle gaps removed, interrupted and errored turns excluded) with a fit on complexity. Returns p50Minutes, p80Minutes, a complexity score with the terms that drove it, and the matched past sessions as evidence. Every estimate is logged (brief hash and a redacted 80-character label only) and returns an estimateId; pass it to send_prompt, or link it with sessionId/promptId here or with link_estimate, so the real duration is tracked against it.",
       inputSchema: z.object({
         brief: z.string().min(1).describe("The task brief you are about to send to the agent."),
         repo: z.string().optional().describe("Repo URL or org/name. Past sessions on the same repo count more."),
         agent: z.enum(["claude", "codex", "echo"]).optional().describe("Agent that will run it. Same-agent history counts more."),
         k: z.number().int().positive().max(25).optional().describe("Neighbours to use. Defaults to the calibrated value."),
+        sessionId: z.string().optional().describe("Link the logged estimate to this session now."),
+        promptId: z
+          .string()
+          .optional()
+          .describe("Link to this prompt in sessionId. Without it, the next prompt sent to the session is used."),
       }),
     },
-    async ({ brief, repo, agent, k }) =>
+    async ({ brief, repo, agent, k, sessionId, promptId }) =>
       run(() =>
         api.estimateTask({
           brief,
           ...(repo ? { repo } : {}),
           ...(agent ? { agent } : {}),
           ...(k !== undefined ? { k } : {}),
+          ...(sessionId ? { sessionId } : {}),
+          ...(promptId ? { promptId } : {}),
+        }),
+      ),
+  );
+
+  server.registerTool(
+    "link_estimate",
+    {
+      title: "Link estimate",
+      description:
+        "Link a logged estimate (estimateId from estimate_task) to the session and prompt it was for, so its real active duration and error are recorded once the turn completes. Without promptId, the next prompt sent to that session after the estimate was made is used. Unknown estimate, session or prompt ids fail with not found.",
+      inputSchema: z.object({
+        estimateId: z.string(),
+        sessionId: z.string(),
+        promptId: z.string().optional(),
+      }),
+    },
+    async ({ estimateId, sessionId, promptId }) =>
+      run(() => api.linkEstimate(estimateId, { sessionId, ...(promptId ? { promptId } : {}) })),
+  );
+
+  server.registerTool(
+    "estimate_accuracy",
+    {
+      title: "Estimate accuracy",
+      description:
+        "Read the estimate log, newest first, with each estimate's p50/p80, comparables, linked prompt, and actual duration and error once known. source=live is estimates Kennel returned; source=backfill is history replayed so each task is estimated only from tasks that had finished before it started. summary gives, per source, count, withActual, median and mean absolute error in minutes, mean error (positive means tasks took longer than p50), p80 coverage, and the median actual/p50 ratio, over the whole filtered set.",
+      inputSchema: z.object({
+        source: z.enum(["live", "backfill", "all"]).optional().describe("Defaults to all."),
+        repo: z.string().optional(),
+        agent: z.string().optional(),
+        limit: z.number().int().positive().max(2000).optional().describe("Rows returned. Defaults to 200. Summary ignores it."),
+        linked: z.boolean().optional().describe("true: only estimates linked to a session; false: only unlinked."),
+      }),
+    },
+    async ({ source, repo, agent, limit, linked }) =>
+      run(() =>
+        api.estimateAccuracy({
+          ...(source ? { source } : {}),
+          ...(repo ? { repo } : {}),
+          ...(agent ? { agent } : {}),
+          ...(limit !== undefined ? { limit } : {}),
+          ...(linked !== undefined ? { linked } : {}),
         }),
       ),
   );

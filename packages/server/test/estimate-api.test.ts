@@ -28,7 +28,11 @@ describe("estimator api", () => {
     assert.ok(estimate.body.complexity.score > 0);
     assert.ok(Array.isArray(estimate.body.complexity.breakdown));
     const again = await app.api("POST", "/estimate", { brief: "Rebuild the claim screen with a side panel", agent: "claude" });
-    assert.deepEqual(again.body, estimate.body);
+    // Same answer; only the estimate-log id differs.
+    const { estimateId: firstId, ...first } = estimate.body;
+    const { estimateId: secondId, ...second } = again.body;
+    assert.deepEqual(second, first);
+    assert.notEqual(firstId, secondId);
 
     assert.equal((await app.api("POST", "/estimate", {})).status, 400);
     assert.equal((await app.api("POST", "/estimate", { brief: "x", agent: "gpt" })).status, 400);

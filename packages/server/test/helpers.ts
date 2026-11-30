@@ -59,6 +59,7 @@ export async function startApp(options?: {
   xaiApiKey?: string;
   xaiEndpoint?: string;
   attentionWebhook?: string;
+  estimateMinActiveMinutes?: number;
 }): Promise<RunningApp> {
   const dataDir = options?.dataDir ?? (await mkdtemp(path.join(tmpdir(), "kennel-data-")));
   await mkdir(dataDir, { recursive: true });
@@ -85,6 +86,7 @@ export async function startApp(options?: {
     ...(options?.xaiApiKey ? { xaiApiKey: options.xaiApiKey } : {}),
     ...(options?.xaiEndpoint ? { xaiEndpoint: options.xaiEndpoint } : {}),
     ...(options?.attentionWebhook ? { attentionWebhook: options.attentionWebhook } : {}),
+    ...(options?.estimateMinActiveMinutes !== undefined ? { estimateMinActiveMinutes: options.estimateMinActiveMinutes } : {}),
   };
   const app = await createKennel({
     config,

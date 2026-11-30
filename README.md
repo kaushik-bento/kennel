@@ -170,7 +170,23 @@ curl -sS -H "Authorization: Bearer $KENNEL_TOKEN" -H "Content-Type: application/
   http://127.0.0.1:8787/estimate
 ```
 
-`kennel-estimate` runs the same code from a shell against a server (GET requests only) or a saved history file: `kennel-estimate history --out h.json`, `kennel-estimate loo --history h.json [--calibrate]` (leave-one-out error and p80 coverage), and `kennel-estimate estimate "brief" --repo org/name --agent claude`.
+`kennel-estimate` runs the same code from a shell against a server (GET requests only, except `backfill`) or a saved history file: `kennel-estimate history --out h.json`, `kennel-estimate loo --history h.json [--calibrate]` (leave-one-out error and p80 coverage), `kennel-estimate estimate "brief" --repo org/name --agent claude`, and `kennel-estimate backfill [--history h.json] [--replace]`. `kennel estimate <command>` is the same CLI.
+
+### Estimate log
+
+Every estimate Kennel returns is written to an `estimates` table (created on boot; existing databases need no migration) and the response carries its `estimateId`. Each row stores a sha256 of the trimmed brief and a one-line label of its first ~80 characters with secret-looking strings redacted (long hex or base64 runs, `sk-…`, `ghp_…`, `Bearer …`, `password=…`). The full brief is never stored. The row also keeps repo, agent, k, p50, p80, the complexity score, and the comparables (session id, prompt id, active minutes and similarity only, no prompt text).
+
+Link an estimate to the work it was for, in any of these ways:
+
+- pass `estimateId` to `send_prompt` / `POST /sessions/:id/prompts` (a steer links to the task it joins);
+- pass `sessionId` (and optionally `promptId`) to `estimate_task` / `POST /estimate`;
+- `POST /estimates/:id/link {"sessionId": "...", "promptId": "..."}` or MCP `link_estimate`.
+
+Without `promptId`, the estimate is linked to the next prompt sent to that session after the estimate was made. Once that prompt's turn becomes a history sample, the row gets `actualActiveMinutes`, `actualWallMinutes`, `actualStatus: "completed"`, `errorMinutes` (actual − p50, positive means it took longer), `absErrorMinutes` and `withinP80`. A turn that history excludes gets `actualStatus: "excluded:<reason>"` (for example `excluded:interrupted`, `excluded:too_short`) and no minutes. Actuals are reconciled when history is rebuilt and on every read, so there is no background job.
+
+`GET /estimates?source=live|backfill|all&repo=&agent=&limit=200&linked=true|false` (MCP `estimate_accuracy`) returns rows newest first and a `summary` per source (`live`, `backfill`, `all`) over the whole filtered set: `count`, `withActual`, `medianAbsErrorMinutes`, `meanAbsErrorMinutes`, `meanErrorMinutes` (bias), `p80Coverage`, and `medianRatio` (actual / p50). `limit` caps the rows (maximum 2000), not the summary.
+
+**Backfill** replays history without leakage: every completed sample is estimated by an estimator built only from samples that finished strictly before it started (`finishedAt < startedAt`), so only durations that were actually known at the time are used. Tasks still running when it started, later prompts (including later prompts in the same session) and the sample itself are never seen, and stored as a `source: "backfill"` row with `createdAt` set to the sample's start and its actual filled in. Samples with fewer than five samples finished before they started are skipped and counted. It runs in the background on boot for samples that do not have a row yet; `POST /estimates/backfill` runs it on demand and `{"replace": true}` recomputes every backfill row in place. There is at most one backfill row per prompt, and live rows are never touched.
 
 ## Environment profiles
 
