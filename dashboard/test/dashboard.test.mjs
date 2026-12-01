@@ -168,3 +168,40 @@ test("/api/estimates: other kennel errors -> short message, tolerant of odd rows
     });
   });
 });
+
+test("failure without last-good is cached only FAIL_CACHE_MS; success keeps normal cache", async (t) => {
+  const { FAIL_CACHE_MS } = await import("../server.mjs");
+  let status = 500, hits = { est: 0, wl: 0 };
+  const realNow = Date.now;
+  let offset = 0;
+  t.after(() => { Date.now = realNow; });
+  Date.now = () => realNow() + offset;
+  const okBodies = { "/digest": {}, "/sessions": [], "/flags": [], "/history": [], "/estimates": { rows: [], summary: {} } };
+  await withFakeKennel((req, res) => {
+    const p = req.url.split("?")[0];
+    if (p === "/estimates") hits.est++; else hits.wl++;
+    res.writeHead(status, { "content-type": "application/json" });
+    res.end(JSON.stringify(okBodies[p] ?? {}));
+  }, async (kurl) => {
+    await withServer({ ...ENV, KENNEL_FIXTURE_DIR: "", KENNEL_URL: kurl }, async (base) => {
+      const cookie = await login(base);
+      const get = (p) => fetch(base + p, { headers: { cookie } });
+      assert.equal((await get("/api/estimates")).status, 502);
+      assert.equal((await get("/api/workload")).status, 502);
+      await new Promise((r) => setTimeout(r, 50)); // let sibling kennel requests from the rejected Promise.all land
+      const h0 = { ...hits };
+      assert.equal((await get("/api/estimates")).status, 502);
+      assert.equal((await get("/api/workload")).status, 502);
+      assert.deepEqual(hits, h0, "failure is cached briefly");
+      status = 200;
+      offset += FAIL_CACHE_MS + 100;
+      assert.equal((await get("/api/estimates")).status, 200);
+      assert.equal((await get("/api/workload")).status, 200);
+      assert.ok(hits.est > h0.est && hits.wl > h0.wl, "retried after FAIL_CACHE_MS");
+      const h1 = { ...hits };
+      offset += FAIL_CACHE_MS + 100;
+      await get("/api/estimates"); await get("/api/workload");
+      assert.deepEqual(hits, h1, "success still cached longer");
+    });
+  });
+});

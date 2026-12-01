@@ -96,14 +96,19 @@ ${s.error ? `<dt>Error</dt><dd>${esc(s.error)}</dd>` : ""}
 <dt>Flags</dt><dd>${s.flags.length ? s.flags.map((f) => `<div><b>${esc(f.severity)}</b>: ${esc(f.summaries.join("; "))}${f.suggestedAction ? ` <span class="muted">(${esc(f.suggestedAction)})</span>` : ""}</div>`).join("") : "None"}</dd></dl>`;
 }
 
+// One-shot quick retry after a failed load (cold Modal container); never more than one pending.
+function retryOnce(fn, key, ms = 10000) {
+  if (retryOnce[key]) return;
+  retryOnce[key] = setTimeout(() => { retryOnce[key] = null; fn(); }, ms);
+}
 async function load() {
   try {
     const r = await fetch("/api/workload", { credentials: "same-origin" });
     if (r.status === 401) { location.href = "/"; return; }
     const j = await r.json();
-    if (!r.ok) { $("error").hidden = false; $("error").textContent = j.error || "Could not load data"; return; }
+    if (!r.ok) { $("error").hidden = false; $("error").textContent = j.error || "Could not load data"; retryOnce(load, "load"); return; }
     data = j; render();
-  } catch { $("error").hidden = false; $("error").textContent = "Could not reach the dashboard server"; }
+  } catch { $("error").hidden = false; $("error").textContent = "Could not reach the dashboard server"; retryOnce(load, "load"); }
 }
 
 document.addEventListener("click", (e) => {
@@ -159,8 +164,10 @@ async function loadEstimates() {
   try {
     const r = await fetch("/api/estimates", { credentials: "same-origin" });
     if (r.status === 401) return;
-    renderEstimates(await r.json());
-  } catch { renderEstimates({ available: false, error: "Could not reach the dashboard server" }); }
+    const j = await r.json();
+    renderEstimates(j);
+    if (j?.error) retryOnce(loadEstimates, "est");
+  } catch { renderEstimates({ available: false, error: "Could not reach the dashboard server" }); retryOnce(loadEstimates, "est"); }
 }
 loadEstimates();
 setInterval(loadEstimates, 60000);

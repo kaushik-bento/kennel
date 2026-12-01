@@ -12,6 +12,8 @@ const PUBLIC = path.join(HERE, "public");
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml" };
 const CACHE_MS = 15_000;
 const EST_CACHE_MS = 30_000;
+/** A failure with no last-good payload to fall back on is cached only briefly, so the next request retries (cold starts). */
+export const FAIL_CACHE_MS = 5_000;
 export const EST_UNAVAILABLE = "Estimate log not available on kennel yet";
 
 function loginPage(msg = "", notConfigured = false) {
@@ -35,7 +37,7 @@ export function createServer(env = process.env) {
 
   async function workload() {
     const now = Date.now();
-    if (cache && now - cache.at < CACHE_MS) return cache;
+    if (cache && now - cache.at < (cache.ttl ?? CACHE_MS)) return cache;
     if (!inflight) {
       inflight = (async () => {
         try {
@@ -46,7 +48,7 @@ export function createServer(env = process.env) {
           const msg = String(e?.message ?? "kennel request failed").slice(0, 200);
           cache = lastGood
             ? { at: now, status: 200, payload: { ...lastGood.payload, stale: true, error: msg } }
-            : { at: now, status: 502, payload: { error: `Could not load data from kennel: ${msg}` } };
+            : { at: now, ttl: FAIL_CACHE_MS, status: 502, payload: { error: `Could not load data from kennel: ${msg}` } };
         } finally { inflight = null; }
         return cache;
       })();
@@ -58,7 +60,7 @@ export function createServer(env = process.env) {
   let estCache = null, estLastGood = null, estInflight = null;
   async function estimates() {
     const now = Date.now();
-    if (estCache && now - estCache.at < EST_CACHE_MS) return estCache;
+    if (estCache && now - estCache.at < (estCache.ttl ?? EST_CACHE_MS)) return estCache;
     if (!estInflight) {
       estInflight = (async () => {
         try {
@@ -72,7 +74,7 @@ export function createServer(env = process.env) {
           const msg = String(e?.message ?? "kennel request failed").replace(/https?:\/\/\S+/g, "[url]").slice(0, 200);
           estCache = estLastGood
             ? { at: now, status: 200, payload: { ...estLastGood.payload, stale: true, error: msg } }
-            : { at: now, status: 502, payload: { available: false, error: `Could not load estimates: ${msg}`, summary: null, rows: [] } };
+            : { at: now, ttl: FAIL_CACHE_MS, status: 502, payload: { available: false, error: `Could not load estimates: ${msg}`, summary: null, rows: [] } };
         } finally { estInflight = null; }
         return estCache;
       })();

@@ -1,6 +1,9 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 
+/** Per-request kennel timeout. Generous because a cold Modal container + CF tunnel can take 7-10s+ on first requests. */
+export const KENNEL_TIMEOUT_MS = 25_000;
+
 const ENDPOINTS = { digest: "/digest", sessions: "/sessions", flags: "/flags?unacknowledged=true", history: "/history?limit=1000" };
 
 /** Shift every ISO timestamp so the fixture's newest moment lands at `now` (keeps "Today" populated). */
@@ -41,7 +44,7 @@ function kennelGetter(env) {
   return async (p) => {
     let res;
     try {
-      res = await fetch(base + p, { headers, signal: AbortSignal.timeout(10_000) });
+      res = await fetch(base + p, { headers, signal: AbortSignal.timeout(KENNEL_TIMEOUT_MS) });
     } catch (e) {
       throw new Error(`kennel ${p.split("?")[0]} unreachable (${e?.name === "TimeoutError" ? "timeout" : "network error"})`);
     }
