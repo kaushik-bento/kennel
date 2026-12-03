@@ -567,6 +567,7 @@ export class SessionManager implements KennelApi {
       this.db.cancelQueued(id);
       this.db.markDeleted(id);
       await this.backend.destroy(session, cleanup).catch(() => undefined);
+      void this.pumpMany([]);
       return { deleted: true, cleanup };
     });
   }
@@ -750,6 +751,7 @@ export class SessionManager implements KennelApi {
         this.db.setState(sessionId, "error", message);
         this.record(sessionId, "error", { message, fatal: true }, undefined);
         this.record(sessionId, "status", { state: "error", detail: message }, undefined);
+        void this.pumpMany([]);
         return;
       }
     }
@@ -775,6 +777,7 @@ export class SessionManager implements KennelApi {
       this.record(sessionId, "turn_completed", { status: "failed", promptId, error: message }, undefined);
       this.record(sessionId, "status", { state: "error", detail: message }, undefined);
       this.considerTriage(sessionId, "failed");
+      void this.pumpMany([]);
     }
   }
 
@@ -822,6 +825,7 @@ export class SessionManager implements KennelApi {
         const message = String(event.data.error ?? "agent process exited");
         this.db.setState(sessionId, "error", message);
         this.record(sessionId, "status", { state: "error", detail: message }, undefined);
+        void this.pumpMany([]);
         return;
       }
       if (live?.stopRequested) {
@@ -858,6 +862,7 @@ export class SessionManager implements KennelApi {
       this.db.setState(sessionId, "error", message);
       this.record(sessionId, "error", event.data, event.raw);
       this.record(sessionId, "status", { state: "error", detail: message }, undefined);
+      void this.pumpMany([]);
       return;
     }
     this.record(sessionId, event.type, event.data, event.raw);
