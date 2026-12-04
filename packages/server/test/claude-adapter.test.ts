@@ -187,6 +187,47 @@ describe("claude adapter", () => {
     await running.close();
   });
 
+  it("reports a fatal crash on turn 2 after turn 1 completed cleanly", async () => {
+    const events: AgentEvent[] = [];
+    const adapter = new ClaudeAdapter(
+      sdk(async function* (query) {
+        yield { type: "system", subtype: "init", session_id: "sess_multi" };
+        const first = await query.nextMessage();
+        assert.equal(first?.message.content, "turn one");
+        yield {
+          type: "result",
+          subtype: "success",
+          session_id: "sess_multi",
+          is_error: false,
+          result: "first done",
+          usage: { input_tokens: 2, output_tokens: 2 },
+        };
+        const second = await query.nextMessage();
+        assert.equal(second?.message.content, "turn two");
+        throw new Error("claude process crashed on turn 2");
+      }),
+    );
+    const running = await adapter.start({
+      cwd: "/tmp/work",
+      nativeId: null,
+      permissions: {},
+      onEvent: (event) => events.push(event),
+      onNativeId: () => undefined,
+    });
+    await running.deliver("turn one");
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    await running.deliver("turn two");
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    const fatal = events.find((event) => event.type === "error" && event.data.fatal === true);
+    assert.ok(fatal, "expected fatal error event on turn 2 crash");
+    assert.match(String(fatal.data.message), /crashed on turn 2/);
+    const turns = events.filter((event) => event.type === "turn_completed");
+    assert.equal(turns.length, 2);
+    assert.equal(turns[1]?.data.status, "failed");
+    assert.equal(turns[1]?.data.processExited, true);
+    await running.close();
+  });
+
   it("defaults to opus when no model is set, honors KENNEL_CLAUDE_MODEL, and keeps an explicit model", async () => {
     const previous = process.env.KENNEL_CLAUDE_MODEL;
     const start = async (model?: string) => {
