@@ -86,6 +86,7 @@ export class Actor {
         if (finished) return;
         finished = true;
         clearTimeout(timer);
+        this.current = null;
         this.log(`[kennel] action end ${entry.label} ${Date.now() - startedAt}ms ${result}`);
         entry.settle(outcome);
         done();

@@ -82,8 +82,8 @@ export class SessionManager implements KennelApi {
   private readonly eventBacklog = new Map<string, Array<{ event: AgentEvent; source: LiveSession }>>();
   /** Sessions with a finish running outside the actor. */
   private readonly finishing = new Map<string, Promise<unknown>>();
-  /** New-session provisioning is serialized off the actor: concurrent git worktree adds on one source repo conflict. */
-  private provisionLane: Promise<unknown> = Promise.resolve();
+  /** New-session provisioning is serialized per repo, off the actor: concurrent git worktree adds on one source repo conflict. */
+  private readonly provisionLanes = new Map<string, Promise<unknown>>();
   private readonly attention: AttentionService | null;
   private historyCache: HistoryCache | null = null;
   private backfillTimer: NodeJS.Timeout | null = null;
@@ -171,10 +171,15 @@ export class SessionManager implements KennelApi {
     const id = createId();
     const branch = branchName(id);
     // Provisioning talks to the sandbox, so it runs outside the actor (serialized on its own lane).
-    const provisioning = this.provisionLane.catch(() => undefined).then(() =>
+    const lane = this.provisionLanes.get(input.repo) ?? Promise.resolve();
+    const provisioning = lane.catch(() => undefined).then(() =>
       this.sandboxCall(id, "provision", () => this.backend.provision({ sessionId: id, repo: input.repo, baseBranch: input.baseBranch, branch }), { slow: true }),
     );
-    this.provisionLane = provisioning.catch(() => undefined);
+    const tail = provisioning.catch(() => undefined);
+    this.provisionLanes.set(input.repo, tail);
+    void tail.then(() => {
+      if (this.provisionLanes.get(input.repo) === tail) this.provisionLanes.delete(input.repo);
+    });
     const prepared = await provisioning;
     const now = new Date().toISOString();
     const row: SessionRow = {
@@ -850,7 +855,9 @@ export class SessionManager implements KennelApi {
     if (this.closed || this.live.get(sessionId) !== live || live.stopRequested) return;
     const session = this.db.getSession(sessionId);
     if (!session || session.deletedAt) return;
-    const failedPrompt = promptId ?? live.currentPromptId;
+    // The prompt whose delivery failed may already have finished; then fail the current turn, if any.
+    const candidate = live.currentPromptId ?? promptId;
+    const failedPrompt = candidate && this.db.getPrompt(candidate)?.status === "running" ? candidate : null;
     live.turnActive = false;
     live.currentPromptId = null;
     this.live.delete(sessionId);
