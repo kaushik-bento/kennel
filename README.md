@@ -67,6 +67,25 @@ The base image has bun (pinned in `deploy/modal/Dockerfile`), Playwright Chromiu
 
 Filesystem snapshots are a poor fit for this state: they exclude mounted volumes, and they expire (30 days by default). The Volume is the durable copy.
 
+### Hung sandbox protection
+
+One unresponsive sandbox must not stop the other sessions. Session state changes run through one serial queue (the actor), so nothing slow runs inside it: sandbox calls (provision, acquire, agent start, deliver, steer, interrupt, release, finish, destroy) run outside the queue with a timeout, and a short queued task records the outcome. A sandbox call that times out puts that session in `error` with a message like `sandbox deliver for <id> timed out after 45000ms`, and the sandbox is torn down in the background (also bounded). Agent output (`message_delta`, `tool_call`, `tool_result`) is written to the database directly, not through the queue; only `turn_completed` and other state changes are queued, and later events of that session wait behind them so order is kept.
+
+| Variable | Default | Bounds |
+| --- | --- | --- |
+| `KENNEL_RPC_TIMEOUT_MS` | `45000` | runner `deliver`, `steer`, `interrupt`, `close`, `activity` |
+| `KENNEL_RPC_SLOW_TIMEOUT_MS` | `120000` | runner `start`, `bootstrap` (clone and worktree), `finish` (commit, push, PR) |
+| `KENNEL_MODAL_TIMEOUT_MS` | `60000` | Modal sandbox create, exec, and image, volume, and secret lookups |
+| `KENNEL_ACTION_TIMEOUT_MS` | `60000` | watchdog for one queued action; past it the action is failed and the queue moves on |
+
+Every action logs `[kennel] action start <label>` and `[kennel] action end <label> <ms>ms ok|error|timeout`. Labels hold only the action and session id, for example `sendPrompt:<id>`. A watchdog trip logs `[kennel] actor action '<label>' exceeded 60000ms, failing it`.
+
+`GET /health` reports the queue, and returns `503` with `ok: false` when the running action or the oldest queued action is older than `KENNEL_ACTION_TIMEOUT_MS`:
+
+```json
+{ "ok": true, "service": "kennel", "queue": { "depth": 0, "runningAction": null, "runningForMs": 0, "oldestQueuedMs": 0 } }
+```
+
 ### Why the control plane is not a Modal web endpoint
 
 The Modal JS SDK is a client for sandboxes, volumes, images, and secrets. It does not deploy a long-lived Node server. A Python `@modal.web_server` wrapper could start this process, but it is a bad home for it:
@@ -96,7 +115,7 @@ Every route requires `Authorization: Bearer $KENNEL_TOKEN`. The comparison is a 
 | `POST` | `/sessions/:id/finish` | `{commitMessage, openPr?: true}` commit, push, `gh pr create` when `gh` is available |
 | `DELETE` | `/sessions/:id` | close. `?cleanup=false` keeps the worktree or Modal volume |
 | `POST`/`GET`/`DELETE` | `/mcp` | streamable HTTP MCP, same bearer token |
-| `GET` | `/health` | `{ok: true}` |
+| `GET` | `/health` | `{ok, service, queue: {depth, runningAction, runningForMs, oldestQueuedMs}}`; `503` when the action queue is jammed |
 
 `queue` appends to a FIFO. An idle session starts the turn when a concurrency slot is free (`KENNEL_MAX_CONCURRENT`, default 4); otherwise the session state becomes `queued`. `steer` injects into the in-flight turn: Codex `turn/steer`, or a Claude streaming user message with `priority: "now"` and `origin.kind: "human"`. If nothing is running, `steer` starts a turn.
 

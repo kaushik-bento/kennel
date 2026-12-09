@@ -5,6 +5,7 @@ import { describe, it } from "node:test";
 import { decodeFrame, encodeFrame } from "../src/runner/protocol.js";
 import { RunnerConnection } from "../src/sandbox/runner-client.js";
 import type { RunnerStdio } from "../src/sandbox/types.js";
+import { loadConfig } from "../src/config.js";
 import { TimeoutError, withTimeout } from "../src/timeout.js";
 
 /** A runner that reads requests and answers only when the test says so. */
@@ -98,5 +99,25 @@ describe("runner rpc timeouts", () => {
     await assert.rejects(withTimeout(work, 10, "slow thing"), /slow thing timed out after 10ms/);
     fail(new Error("late"));
     await new Promise((resolve) => setTimeout(resolve, 10));
+  });
+
+  it("reads the timeouts from the environment with sane defaults", () => {
+    const defaults = loadConfig({ KENNEL_TOKEN: "t" } as NodeJS.ProcessEnv);
+    assert.equal(defaults.rpcTimeoutMs, 45_000);
+    assert.equal(defaults.rpcSlowTimeoutMs, 120_000);
+    assert.equal(defaults.modalTimeoutMs, 60_000);
+    assert.equal(defaults.actionTimeoutMs, 60_000);
+    const custom = loadConfig({
+      KENNEL_TOKEN: "t",
+      KENNEL_RPC_TIMEOUT_MS: "30000",
+      KENNEL_RPC_SLOW_TIMEOUT_MS: "90000",
+      KENNEL_MODAL_TIMEOUT_MS: "40000",
+      KENNEL_ACTION_TIMEOUT_MS: "20000",
+    } as NodeJS.ProcessEnv);
+    assert.deepEqual(
+      [custom.rpcTimeoutMs, custom.rpcSlowTimeoutMs, custom.modalTimeoutMs, custom.actionTimeoutMs],
+      [30_000, 90_000, 40_000, 20_000],
+    );
+    assert.throws(() => loadConfig({ KENNEL_TOKEN: "t", KENNEL_RPC_TIMEOUT_MS: "soon" } as NodeJS.ProcessEnv), /invalid KENNEL_RPC_TIMEOUT_MS/);
   });
 });
