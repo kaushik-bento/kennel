@@ -54,6 +54,8 @@ export interface KennelConfig {
   modalTimeoutMs?: number;
   /** Actor watchdog: a session action running longer than this is failed (KENNEL_ACTION_TIMEOUT_MS, default 60s). */
   actionTimeoutMs?: number;
+  /** /health reports DOWN when the running or oldest queued action is older than this. Defaults to actionTimeoutMs. */
+  healthMaxAgeMs?: number;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): KennelConfig {
