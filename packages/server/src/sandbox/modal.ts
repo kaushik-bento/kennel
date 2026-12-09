@@ -2,7 +2,7 @@ import { checkList } from "../envprofile/load.js";
 import type { EnvCatalog } from "../envprofile/catalog.js";
 import type { EnvProfile } from "../envprofile/types.js";
 import type { SessionRow } from "../db.js";
-import { RunnerConnection } from "./runner-client.js";
+import { RunnerConnection, type RunnerTimeouts } from "./runner-client.js";
 import type { FinishRequest, ModalHost, ModalOpenSpec, SandboxBackend, SandboxProvision } from "./types.js";
 
 const MOUNT = "/var/kennel";
@@ -27,6 +27,7 @@ export class ModalSandboxBackend implements SandboxBackend {
       fallbackImage: string;
       rebuild?: (profile: EnvProfile, hash: string, desired: string) => Promise<void>;
     },
+    private readonly timeouts: RunnerTimeouts = {},
   ) {}
 
   async provision(input: {
@@ -128,7 +129,7 @@ export class ModalSandboxBackend implements SandboxBackend {
       ...(prepared.resources.memoryMiB ? { memoryMiB: prepared.resources.memoryMiB } : {}),
     };
     const io = await this.host.open(spec);
-    const connection = new RunnerConnection(io) as RunnerConnection & { environment?: unknown };
+    const connection = new RunnerConnection(io, this.timeouts) as RunnerConnection & { environment?: unknown };
     if (prepared.environment) connection.environment = prepared.environment;
     return connection;
   }

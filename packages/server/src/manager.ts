@@ -41,11 +41,12 @@ import {
   type SummaryView,
 } from "@kennel/core";
 import type { AgentEvent, RunningAgent } from "./adapters/types.js";
-import { Actor } from "./actor.js";
+import { Actor, type ActorStats } from "./actor.js";
 import { EventBus } from "./bus.js";
 import type { KennelConfig } from "./config.js";
 import { KennelDb, type EstimateActual, type EstimateInsert, type PromptRow, type SessionRow } from "./db.js";
 import { KennelError } from "./errors.js";
+import { DEFAULT_ACTION_TIMEOUT_MS, DEFAULT_MODAL_TIMEOUT_MS, DEFAULT_RPC_SLOW_TIMEOUT_MS, DEFAULT_RPC_TIMEOUT_MS, TimeoutError, withTimeout } from "./timeout.js";
 import type { AgentConnection, SandboxBackend } from "./sandbox/index.js";
 import { finalAssistantText, heuristicHit, terminalTurn } from "./triage/heuristic.js";
 import { AttentionService } from "./triage/service.js";
@@ -63,8 +64,12 @@ interface LiveSession {
   exited: boolean;
 }
 
+export interface QueueHealth extends ActorStats {
+  ok: boolean;
+}
+
 export class SessionManager implements KennelApi {
-  private readonly actor = new Actor();
+  private readonly actor: Actor;
   private readonly bus = new EventBus();
   private readonly live = new Map<string, LiveSession>();
 
@@ -73,6 +78,12 @@ export class SessionManager implements KennelApi {
   private readonly idleSince = new Map<string, number>();
   private readonly releasing = new Map<string, Promise<void>>();
   private readonly triageTail = new Map<string, Promise<void>>();
+  /** Agent events waiting behind a state-changing event of the same session, in arrival order. */
+  private readonly eventBacklog = new Map<string, Array<{ event: AgentEvent; source: LiveSession }>>();
+  /** Sessions with a finish running outside the actor. */
+  private readonly finishing = new Map<string, Promise<unknown>>();
+  /** New-session provisioning is serialized per repo, off the actor: concurrent git worktree adds on one source repo conflict. */
+  private readonly provisionLanes = new Map<string, Promise<unknown>>();
   private readonly attention: AttentionService | null;
   private historyCache: HistoryCache | null = null;
   private backfillTimer: NodeJS.Timeout | null = null;
@@ -84,6 +95,7 @@ export class SessionManager implements KennelApi {
     private readonly backend: SandboxBackend,
     private readonly config: KennelConfig,
   ) {
+    this.actor = new Actor({ actionTimeoutMs: config.actionTimeoutMs ?? DEFAULT_ACTION_TIMEOUT_MS });
     this.attention =
       config.xaiApiKey && config.triageMode !== "off"
         ? new AttentionService(
@@ -109,9 +121,16 @@ export class SessionManager implements KennelApi {
     }
     const queued = this.db.listActive().filter((session) => session.state === "queued");
     if (queued.length === 0) return;
-    void this.actor.run(async () => {
-      await this.pumpMany(queued.map((session) => session.id));
-    });
+    this.actor
+      .run(() => this.pumpMany(queued.map((session) => session.id)), "recover")
+      .catch((err: unknown) => this.logFailure("recover", err));
+  }
+
+  /** Actor queue state for /health. A running or queued action older than the limit means kennel is jammed. */
+  queueHealth(): QueueHealth {
+    const stats = this.actor.stats();
+    const limit = this.config.healthMaxAgeMs ?? this.config.actionTimeoutMs ?? DEFAULT_ACTION_TIMEOUT_MS;
+    return { ok: stats.runningForMs <= limit && stats.oldestQueuedMs <= limit, ...stats };
   }
 
   /** Backfill the estimate log in the background after boot. Samples that already have a backfill row are skipped. */
@@ -145,51 +164,56 @@ export class SessionManager implements KennelApi {
     ]);
   }
 
-  createSession(input: CreateSessionInput): Promise<SessionView> {
-    return this.actor.run(async () => {
-      if (input.agent !== "claude" && input.agent !== "codex" && input.agent !== "echo") {
-        throw new KennelError(400, `unknown agent: ${input.agent}`);
-      }
-      const id = createId();
-      const branch = branchName(id);
-      const prepared = await this.backend.provision({
-        sessionId: id,
-        repo: input.repo,
-        baseBranch: input.baseBranch,
-        branch,
-      });
-      const now = new Date().toISOString();
-      const row: SessionRow = {
-        id,
-        agent: input.agent,
-        repo: input.repo,
-        baseBranch: input.baseBranch,
-        branch,
-        worktreePath: prepared.worktreePath,
-        sourcePath: prepared.sourcePath,
-        backend: this.backend.kind,
-        sandboxId: prepared.sandboxId,
-        volumeName: prepared.volumeName,
-        state: "idle",
-        nativeSessionId: null,
-        model: input.model ?? null,
-        permissions: input.permissions ?? {},
-        error: null,
-        sessionSummary: null,
-        triageEventCursor: 0,
-        createdAt: now,
-        updatedAt: now,
-        deletedAt: null,
-      };
-      try {
-        this.db.insertSession(row);
-      } catch (err) {
-        await this.backend.destroy(row, true).catch(() => undefined);
-        throw err;
-      }
-      this.record(id, "status", { state: "idle", queueDepth: 0 }, undefined);
-      return this.view(row);
+  async createSession(input: CreateSessionInput): Promise<SessionView> {
+    if (input.agent !== "claude" && input.agent !== "codex" && input.agent !== "echo") {
+      throw new KennelError(400, `unknown agent: ${input.agent}`);
+    }
+    const id = createId();
+    const branch = branchName(id);
+    // Provisioning talks to the sandbox, so it runs outside the actor (serialized on its own lane).
+    const lane = this.provisionLanes.get(input.repo) ?? Promise.resolve();
+    const provisioning = lane.catch(() => undefined).then(() =>
+      this.sandboxCall(id, "provision", () => this.backend.provision({ sessionId: id, repo: input.repo, baseBranch: input.baseBranch, branch }), { slow: true }),
+    );
+    const tail = provisioning.catch(() => undefined);
+    this.provisionLanes.set(input.repo, tail);
+    void tail.then(() => {
+      if (this.provisionLanes.get(input.repo) === tail) this.provisionLanes.delete(input.repo);
     });
+    const prepared = await provisioning;
+    const now = new Date().toISOString();
+    const row: SessionRow = {
+      id,
+      agent: input.agent,
+      repo: input.repo,
+      baseBranch: input.baseBranch,
+      branch,
+      worktreePath: prepared.worktreePath,
+      sourcePath: prepared.sourcePath,
+      backend: this.backend.kind,
+      sandboxId: prepared.sandboxId,
+      volumeName: prepared.volumeName,
+      state: "idle",
+      nativeSessionId: null,
+      model: input.model ?? null,
+      permissions: input.permissions ?? {},
+      error: null,
+      sessionSummary: null,
+      triageEventCursor: 0,
+      createdAt: now,
+      updatedAt: now,
+      deletedAt: null,
+    };
+    try {
+      return await this.actor.run(() => {
+        this.db.insertSession(row);
+        this.record(id, "status", { state: "idle", queueDepth: 0 }, undefined);
+        return this.view(row);
+      }, `createSession:${id}`);
+    } catch (err) {
+      await this.sandboxCall(id, "destroy", () => this.backend.destroy(row, true), { slow: true }).catch(() => undefined);
+      throw err;
+    }
   }
 
   listSessions(): Promise<SessionView[]> {
@@ -200,8 +224,8 @@ export class SessionManager implements KennelApi {
     return Promise.resolve(this.view(this.require(id)));
   }
 
-  sendPrompt(id: string, input: SendPromptInput): Promise<PromptResult> {
-    return this.actor.run(async () => {
+  async sendPrompt(id: string, input: SendPromptInput): Promise<PromptResult> {
+    const outcome = await this.actor.run((): { result: PromptResult; steer?: LiveSession } => {
       const session = this.require(id);
       if (input.estimateId) this.requireLiveEstimate(input.estimateId);
       const live = this.live.get(id);
@@ -219,15 +243,13 @@ export class SessionManager implements KennelApi {
         const prompt = this.insertPrompt(id, input.text, "steer", "done");
         // A steer joins the running task, so the estimate is measured against that task.
         if (input.estimateId) this.db.linkEstimate(input.estimateId, id, live.currentPromptId ?? prompt.id);
-        if (live.provisioning) live.pendingSteers.push(input.text);
-        else await live.agent.steer(input.text);
-        this.record(id, "status", { state: "running", queueDepth: this.db.queueDepth(id), steer: input.text, promptId: prompt.id }, undefined);
-        return {
-          promptId: prompt.id,
-          delivery: "steered",
-          state: "running",
-          queueDepth: this.db.queueDepth(id),
-        };
+        const result: PromptResult = { promptId: prompt.id, delivery: "steered", state: "running", queueDepth: this.db.queueDepth(id) };
+        if (live.provisioning) {
+          live.pendingSteers.push(input.text);
+          this.record(id, "status", { state: "running", queueDepth: this.db.queueDepth(id), steer: input.text, promptId: prompt.id }, undefined);
+          return { result };
+        }
+        return { result, steer: live };
       }
       const prompt = this.insertPrompt(id, input.text, input.mode, "queued");
       if (input.estimateId) this.db.linkEstimate(input.estimateId, id, prompt.id);
@@ -235,21 +257,28 @@ export class SessionManager implements KennelApi {
         if (session.state !== plan.state) this.db.setState(id, plan.state, null);
         this.record(id, "status", { state: plan.state, queueDepth: this.db.queueDepth(id), promptId: prompt.id }, undefined);
         return {
-          promptId: prompt.id,
-          delivery: "queued",
-          state: plan.state,
-          queueDepth: this.db.queueDepth(id),
+          result: { promptId: prompt.id, delivery: "queued", state: plan.state, queueDepth: this.db.queueDepth(id) },
         };
       }
-      await this.pumpMany([id]);
+      this.pumpMany([id]);
       const updated = this.require(id);
       return {
-        promptId: prompt.id,
-        delivery: updated.state === "running" ? "started" : "queued",
-        state: updated.state,
-        queueDepth: this.db.queueDepth(id),
+        result: {
+          promptId: prompt.id,
+          delivery: updated.state === "running" ? "started" : "queued",
+          state: updated.state,
+          queueDepth: this.db.queueDepth(id),
+        },
       };
-    });
+    }, `sendPrompt:${id}`);
+    const live = outcome.steer;
+    if (!live) return outcome.result;
+    // The steer RPC runs outside the actor; a stuck sandbox fails this session only.
+    await this.liveCall(id, live, "steer", () => live.agent.steer(input.text));
+    await this.actor.run(() => {
+      this.record(id, "status", { state: "running", queueDepth: this.db.queueDepth(id), steer: input.text, promptId: outcome.result.promptId }, undefined);
+    }, `steered:${id}`);
+    return { ...outcome.result, queueDepth: this.db.queueDepth(id) };
   }
 
   getEvents(id: string, opts: EventQuery): Promise<EventPage> {
@@ -473,39 +502,38 @@ export class SessionManager implements KennelApi {
     return Promise.resolve(entries);
   }
 
-  interrupt(id: string): Promise<SessionView> {
-    return this.actor.run(async () => {
-      const session = this.require(id);
+  async interrupt(id: string): Promise<SessionView> {
+    const target = await this.actor.run((): LiveSession | null => {
+      this.require(id);
       const live = this.live.get(id);
-      if (live?.turnActive) {
-        if (live.provisioning) live.interruptRequested = true;
-        else await live.agent.interrupt();
+      if (!live?.turnActive) return null;
+      if (live.provisioning) {
+        live.interruptRequested = true;
+        return null;
       }
-      return this.view(this.require(session.id));
-    });
+      return live;
+    }, `interrupt:${id}`);
+    if (target) await this.liveCall(id, target, "interrupt", () => target.agent.interrupt());
+    return this.view(this.require(id));
   }
 
-  stop(id: string): Promise<SessionView> {
-    return this.actor.run(async () => {
+  async stop(id: string): Promise<SessionView> {
+    return this.actor.run(() => {
       this.require(id);
       this.cancelIdleRelease(id);
       this.db.cancelQueued(id);
       const live = this.live.get(id);
-      if (live) {
-        live.stopRequested = true;
-        if (live.turnActive && !live.provisioning) {
-          await live.agent.interrupt().catch(() => undefined);
-        }
-      }
+      if (live) live.stopRequested = true;
       this.db.finishRunning(id, "interrupted");
-      await this.release(id, "stopped", null);
-      void this.pumpMany([]);
+      // release() hands the live agent to a bounded background teardown that interrupts it first.
+      this.release(id, "stopped", null);
+      this.pumpMany([]);
       return this.view(this.require(id));
-    });
+    }, `stop:${id}`);
   }
 
   resume(id: string): Promise<SessionView> {
-    return this.actor.run(async () => {
+    return this.actor.run(() => {
       this.cancelIdleRelease(id);
       const session = this.require(id);
       const live = this.live.get(id);
@@ -520,39 +548,54 @@ export class SessionManager implements KennelApi {
       const next: SessionState = queued > 0 ? "queued" : "idle";
       this.db.setState(id, next, null);
       this.record(id, "status", { state: next, queueDepth: queued, detail: "resumed" }, undefined);
-      await this.pumpMany([id]);
+      this.pumpMany([id]);
       return this.view(this.require(id));
-    });
+    }, `resume:${id}`);
   }
 
-  finishSession(id: string, input: FinishInput): Promise<FinishResult> {
-    return this.actor.run(async () => {
+  async finishSession(id: string, input: FinishInput): Promise<FinishResult> {
+    const session = await this.actor.run(() => {
       const session = this.require(id);
       if (session.state === "running" || session.state === "queued") {
         throw new KennelError(409, "session still has work in progress; wait, interrupt, or stop before finish");
       }
+      if (this.finishing.has(id)) throw new KennelError(409, "finish already in progress");
       this.cancelIdleRelease(id);
-      const live = this.live.get(id);
-      if (live) await this.release(id, session.state, session.error);
+      if (this.live.has(id)) this.release(id, session.state, session.error);
+      return session;
+    }, `finishSession:${id}`);
+    // The sandbox work runs outside the actor. Prompts sent meanwhile stay queued until it is done.
+    const work = (async () => {
       await this.waitReleasing(id);
       const events = this.db.eventsAfter(id, 0, 2000, { includeRaw: false }).map((event) => ({
         type: event.type,
         data: event.data,
       }));
-      const result = await this.backend.finish(this.require(id), {
+      return this.sandboxCall(id, "finish", () => this.backend.finish(this.require(id), {
         commitMessage: input.commitMessage,
         openPr: input.openPr !== false,
         events,
-      });
-      this.record(id, "status", { state: session.state, finish: result }, undefined);
+      }), { slow: true });
+    })();
+    this.finishing.set(id, work);
+    try {
+      const result = await work;
+      await this.actor.run(() => {
+        this.record(id, "status", { state: session.state, finish: result }, undefined);
+      }, `finished:${id}`);
       return { ...result, branch: session.branch };
-    });
+    } finally {
+      this.finishing.delete(id);
+      if (!this.closed) {
+        this.actor.run(() => this.pumpMany([id]), `afterFinish:${id}`).catch((err: unknown) => this.logFailure(`afterFinish:${id}`, err));
+      }
+    }
   }
 
-  closeSession(id: string, opts?: { cleanup?: boolean }): Promise<{ deleted: true; cleanup: boolean }> {
-    return this.actor.run(async () => {
+  async closeSession(id: string, opts?: { cleanup?: boolean }): Promise<{ deleted: true; cleanup: boolean }> {
+    await this.finishing.get(id)?.catch(() => undefined);
+    const session = await this.actor.run(() => {
       const session = this.require(id);
-      const cleanup = opts?.cleanup !== false;
       this.cancelIdleRelease(id);
       this.db.cancelQueued(id);
       const live = this.live.get(id);
@@ -562,13 +605,16 @@ export class SessionManager implements KennelApi {
         this.db.setSandboxId(id, null);
         this.trackRelease(id, this.releaseLive(live));
       }
-      await this.waitReleasing(id);
       this.db.requeueRunning(id);
       this.db.cancelQueued(id);
       this.db.markDeleted(id);
-      await this.backend.destroy(session, cleanup).catch(() => undefined);
-      return { deleted: true, cleanup };
-    });
+      this.pumpMany([]);
+      return session;
+    }, `closeSession:${id}`);
+    const cleanup = opts?.cleanup !== false;
+    await this.waitReleasing(id);
+    await this.sandboxCall(id, "destroy", () => this.backend.destroy(session, cleanup), { slow: true }).catch(() => undefined);
+    return { deleted: true, cleanup };
   }
 
   private async readEvents(id: string, opts: EventQuery): Promise<EventPage> {
@@ -631,7 +677,11 @@ export class SessionManager implements KennelApi {
     this.bus.publish(event);
   }
 
-  private async pumpMany(sessionIds: string[]): Promise<void> {
+  /**
+   * Mark the next prompts running and launch their sandbox work outside the actor.
+   * Must be called from inside an actor task (or another synchronous state change).
+   */
+  private pumpMany(sessionIds: string[]): void {
     const jobs: Array<() => Promise<void>> = [];
     for (const sessionId of sessionIds) {
       const job = this.preparePump(sessionId);
@@ -643,10 +693,15 @@ export class SessionManager implements KennelApi {
       const job = this.preparePump(sessionId);
       if (job) jobs.push(job);
     }
-    for (const job of jobs) await job();
+    for (const job of jobs) {
+      job().catch((err: unknown) => this.logFailure("deliver", err));
+    }
   }
 
-  /** Mark the next prompt running and return the deliver call, or null when nothing should start. */
+  /**
+   * Mark the next prompt running and claim the session's live slot (turnActive, or a
+   * provisioning placeholder) so no second turn can start, then return the sandbox work.
+   */
   private preparePump(sessionId: string): (() => Promise<void>) | null {
     const session = this.db.getSession(sessionId);
     if (!session || session.deletedAt) return null;
@@ -664,7 +719,7 @@ export class SessionManager implements KennelApi {
     const running = this.db.countRunning();
     const holdsSlot = session.state === "running";
     const others = holdsSlot ? Math.max(0, running - 1) : running;
-    if (others >= this.config.maxConcurrent) {
+    if (others >= this.config.maxConcurrent || this.finishing.has(sessionId)) {
       if (session.state !== "queued") {
         this.db.setState(sessionId, "queued", null);
         this.record(sessionId, "status", { state: "queued", queueDepth: this.db.queueDepth(sessionId) }, undefined);
@@ -676,105 +731,209 @@ export class SessionManager implements KennelApi {
       this.db.setState(sessionId, "running", null);
       this.record(sessionId, "status", { state: "running", queueDepth: this.db.queueDepth(sessionId), promptId: next.id }, undefined);
     }
-    return async () => {
-      await this.deliver(sessionId, next.id, next.text);
-    };
+    if (!live || live.exited) {
+      const placeholder = this.placeholder(session, next.id);
+      this.live.set(sessionId, placeholder);
+      return () => this.provisionAndDeliver(sessionId, next.id, next.text, placeholder);
+    }
+    live.turnActive = true;
+    live.currentPromptId = next.id;
+    return () => this.deliverTo(sessionId, live, next.id, next.text);
   }
 
-  private async deliver(sessionId: string, promptId: string, text: string): Promise<void> {
-    const session = this.require(sessionId);
-    let live = this.live.get(sessionId);
-    if (!live || live.exited) {
-      const placeholder: LiveSession = {
-        agent: {
-          nativeId: session.nativeSessionId,
-          deliver: async () => undefined,
-          steer: async () => undefined,
-          interrupt: async () => undefined,
-          close: async () => undefined,
-        },
-        conn: { sandboxId: null, startAgent: async () => placeholder.agent, release: async () => undefined },
-        turnActive: true,
-        provisioning: true,
-        currentPromptId: promptId,
-        stopRequested: false,
-        interruptRequested: false,
-        pendingSteers: [],
-        exited: false,
-      };
-      this.live.set(sessionId, placeholder);
-      try {
-        await this.waitReleasing(sessionId);
-        if (this.live.get(sessionId) !== placeholder || placeholder.stopRequested) return;
-        const conn = await this.backend.acquire(session);
-        placeholder.conn = conn;
-        if (this.live.get(sessionId) !== placeholder || placeholder.stopRequested) {
-          await conn.release().catch(() => undefined);
-          return;
-        }
-        if (conn.sandboxId) this.db.setSandboxId(sessionId, conn.sandboxId);
-        const agent = await conn.startAgent({
-          kind: session.agent,
-          cwd: session.worktreePath,
-          nativeId: session.nativeSessionId,
-          ...(session.model ? { model: session.model } : {}),
-          permissions: session.permissions,
-          onEvent: (event) => {
-            this.actor.run(() => this.onAgentEvent(sessionId, event, placeholder)).catch(() => undefined);
-          },
-          onNativeId: (nativeId) => {
-            this.actor.run(() => {
-              this.db.setNativeSessionId(sessionId, nativeId);
-            }).catch(() => undefined);
-          },
-        });
+  private placeholder(session: SessionRow, promptId: string): LiveSession {
+    const placeholder: LiveSession = {
+      agent: {
+        nativeId: session.nativeSessionId,
+        deliver: async () => undefined,
+        steer: async () => undefined,
+        interrupt: async () => undefined,
+        close: async () => undefined,
+      },
+      conn: { sandboxId: null, startAgent: async () => placeholder.agent, release: async () => undefined },
+      turnActive: true,
+      provisioning: true,
+      currentPromptId: promptId,
+      stopRequested: false,
+      interruptRequested: false,
+      pendingSteers: [],
+      exited: false,
+    };
+    return placeholder;
+  }
+
+  /** Runs outside the actor. Each state change after a sandbox call is a short actor task. */
+  private async provisionAndDeliver(sessionId: string, promptId: string, text: string, placeholder: LiveSession): Promise<void> {
+    const stale = () => this.closed || this.live.get(sessionId) !== placeholder || placeholder.stopRequested;
+    try {
+      await this.waitReleasing(sessionId);
+      if (stale()) return;
+      const session = this.require(sessionId);
+      const conn = await this.sandboxCall(sessionId, "acquire", () => this.backend.acquire(session), {
+        slow: true,
+        onLate: (late) => void late.release().catch(() => undefined),
+      });
+      placeholder.conn = conn;
+      if (stale()) {
+        this.trackRelease(sessionId, this.releaseLive(placeholder));
+        return;
+      }
+      if (conn.sandboxId) {
+        const sandboxId = conn.sandboxId;
+        await this.actor.run(() => {
+          if (!stale()) this.db.setSandboxId(sessionId, sandboxId);
+        }, `acquired:${sessionId}`);
+      }
+      const agent = await this.sandboxCall(
+        sessionId,
+        "startAgent",
+        () =>
+          conn.startAgent({
+            kind: session.agent,
+            cwd: session.worktreePath,
+            nativeId: session.nativeSessionId,
+            ...(session.model ? { model: session.model } : {}),
+            permissions: session.permissions,
+            onEvent: (event) => this.acceptAgentEvent(sessionId, event, placeholder),
+            onNativeId: (nativeId) => {
+              if (!this.closed) this.db.setNativeSessionId(sessionId, nativeId);
+            },
+          }),
+        { slow: true, onLate: (late) => void late.close().catch(() => undefined) },
+      );
+      const next = await this.actor.run((): "deliver" | "done" => {
         placeholder.agent = agent;
         placeholder.provisioning = false;
-        live = placeholder;
-        if (this.live.get(sessionId) !== live || live.stopRequested) {
-          await this.releaseLive(live);
-          return;
+        if (stale()) {
+          this.trackRelease(sessionId, this.releaseLive(placeholder));
+          return "done";
         }
-        if (live.interruptRequested) {
-          live.interruptRequested = false;
-          this.onAgentEvent(sessionId, { type: "turn_completed", data: { status: "interrupted" } }, live);
-          return;
+        if (placeholder.interruptRequested) {
+          placeholder.interruptRequested = false;
+          this.acceptAgentEvent(sessionId, { type: "turn_completed", data: { status: "interrupted" } }, placeholder);
+          return "done";
         }
-      } catch (err) {
-        if (this.live.get(sessionId) === placeholder) this.live.delete(sessionId);
-        await placeholder.conn.release().catch(() => undefined);
-        this.db.setSandboxId(sessionId, null);
-        if (placeholder.stopRequested) return;
-        const message = err instanceof Error ? err.message : String(err);
+        return "deliver";
+      }, `provisioned:${sessionId}`);
+      if (next === "deliver") await this.deliverTo(sessionId, placeholder, promptId, text);
+    } catch (err) {
+      const message = errorMessage(err);
+      await this.actor.run(() => {
+        const current = this.live.get(sessionId);
+        if (current === placeholder) this.live.delete(sessionId);
+        this.trackRelease(sessionId, this.releaseLive(placeholder));
+        if (this.closed) return;
+        if (!current || current === placeholder) this.db.setSandboxId(sessionId, null);
+        if (placeholder.stopRequested || current !== placeholder) return;
         this.db.finishPrompt(promptId, "error");
         this.db.setState(sessionId, "error", message);
         this.record(sessionId, "error", { message, fatal: true }, undefined);
         this.record(sessionId, "status", { state: "error", detail: message }, undefined);
-        return;
-      }
+        this.pumpMany([]);
+      }, `provisionFailed:${sessionId}`);
     }
-    if (live.exited || (live.currentPromptId !== promptId && !live.turnActive)) {
-      live.turnActive = true;
-      live.currentPromptId = promptId;
-    }
-    live.turnActive = true;
-    live.currentPromptId = promptId;
+  }
+
+  /** Deliver the prompt (and steers sent while provisioning) outside the actor. */
+  private async deliverTo(sessionId: string, live: LiveSession, promptId: string, text: string): Promise<void> {
     try {
-      await live.agent.deliver(text);
+      await this.sandboxCall(sessionId, "deliver", () => live.agent.deliver(text));
       const steers = live.pendingSteers.splice(0);
       for (const sText of steers) {
-        await live.agent.steer(sText);
+        await this.sandboxCall(sessionId, "steer", () => live.agent.steer(sText));
       }
     } catch (err) {
-      const message = err instanceof Error ? err.message : String(err);
-      live.turnActive = false;
-      live.currentPromptId = null;
-      this.db.finishPrompt(promptId, "error");
-      this.db.setState(sessionId, "error", message);
-      this.record(sessionId, "error", { message, fatal: true }, undefined);
-      this.record(sessionId, "turn_completed", { status: "failed", promptId, error: message }, undefined);
-      this.record(sessionId, "status", { state: "error", detail: message }, undefined);
-      this.considerTriage(sessionId, "failed");
+      await this.actor.run(() => this.failLive(sessionId, live, errorMessage(err), promptId), `deliverFailed:${sessionId}`);
+    }
+  }
+
+  /**
+   * A sandbox call failed or hung: fail the turn, put the session in error, and
+   * tear the sandbox down in the background. Runs inside the actor.
+   */
+  private failLive(sessionId: string, live: LiveSession, message: string, promptId: string | null): void {
+    if (this.closed || this.live.get(sessionId) !== live || live.stopRequested) return;
+    const session = this.db.getSession(sessionId);
+    if (!session || session.deletedAt) return;
+    // The prompt whose delivery failed may already have finished; then fail the current turn, if any.
+    const candidate = live.currentPromptId ?? promptId;
+    const failedPrompt = candidate && this.db.getPrompt(candidate)?.status === "running" ? candidate : null;
+    live.turnActive = false;
+    live.currentPromptId = null;
+    this.live.delete(sessionId);
+    this.db.setSandboxId(sessionId, null);
+    this.trackRelease(sessionId, this.releaseLive(live));
+    if (failedPrompt) this.db.finishPrompt(failedPrompt, "error");
+    this.db.setState(sessionId, "error", message);
+    this.record(sessionId, "error", { message, fatal: true }, undefined);
+    this.record(sessionId, "turn_completed", { status: "failed", promptId: failedPrompt, error: message }, undefined);
+    this.record(sessionId, "status", { state: "error", detail: message }, undefined);
+    this.considerTriage(sessionId, "failed");
+    this.pumpMany([]);
+  }
+
+  /** A call on a live agent outside the actor. A timeout means the sandbox is stuck: fail the session. */
+  private async liveCall(sessionId: string, live: LiveSession, op: string, work: () => Promise<void>): Promise<void> {
+    try {
+      await this.sandboxCall(sessionId, op, work);
+    } catch (err) {
+      if (err instanceof TimeoutError) {
+        await this.actor.run(() => this.failLive(sessionId, live, err.message, null), `${op}Failed:${sessionId}`).catch(() => undefined);
+      }
+      throw err;
+    }
+  }
+
+  /**
+   * Agent events arrive here from the sandbox. Plain output (message_delta,
+   * tool_call, tool_result) is written straight to the database and the bus,
+   * not through the actor, so a jammed actor cannot stop output being saved.
+   * Events that change session state go through a short actor task; later
+   * events of that session wait behind it so per-session order is kept.
+   */
+  private acceptAgentEvent(sessionId: string, event: AgentEvent, source: LiveSession): void {
+    if (this.closed) return;
+    const backlog = this.eventBacklog.get(sessionId);
+    if (backlog) {
+      backlog.push({ event, source });
+      return;
+    }
+    if (!this.changesState(sessionId, event, source)) {
+      this.applyAgentEvent(sessionId, event, source);
+      return;
+    }
+    this.eventBacklog.set(sessionId, [{ event, source }]);
+    this.actor
+      .run(() => {
+        const queued = this.eventBacklog.get(sessionId) ?? [];
+        // Drain until empty; events that arrive while draining (synchronously) are picked up too.
+        for (let item = queued.shift(); item; item = queued.shift()) {
+          if (!this.closed) this.applyAgentEvent(sessionId, item.event, item.source);
+        }
+        this.eventBacklog.delete(sessionId);
+      }, `onAgentEvent:${sessionId}`)
+      .catch((err: unknown) => {
+        // The watchdog failed the task: do not leave later events parked forever.
+        const left = this.eventBacklog.get(sessionId) ?? [];
+        this.eventBacklog.delete(sessionId);
+        this.logFailure(`onAgentEvent:${sessionId}`, err);
+        for (const item of left) this.acceptAgentEvent(sessionId, item.event, item.source);
+      });
+  }
+
+  private changesState(sessionId: string, event: AgentEvent, source: LiveSession): boolean {
+    if (event.type === "turn_completed") return true;
+    if (event.type === "error") return Boolean(event.data.fatal);
+    const live = this.live.get(sessionId);
+    // An idle agent starting a turn on its own flips the session to running.
+    return Boolean(live && live === source && !live.turnActive && !live.provisioning);
+  }
+
+  private applyAgentEvent(sessionId: string, event: AgentEvent, source: LiveSession): void {
+    try {
+      this.onAgentEvent(sessionId, event, source);
+    } catch (err) {
+      this.logFailure(`event ${event.type} for ${sessionId}`, err);
     }
   }
 
@@ -825,7 +984,8 @@ export class SessionManager implements KennelApi {
         return;
       }
       if (live?.stopRequested) {
-        void this.release(sessionId, "stopped", null).then(() => this.pumpMany([]));
+        this.release(sessionId, "stopped", null);
+        this.pumpMany([]);
         return;
       }
       const queuedCount = this.db.queueDepth(sessionId);
@@ -841,10 +1001,10 @@ export class SessionManager implements KennelApi {
         this.db.setState(sessionId, plan.state, null);
         this.record(sessionId, "status", { state: plan.state, queueDepth: queuedCount }, undefined);
         if (plan.state === "idle" && this.config.sandboxIdleMs > 0) this.scheduleIdleRelease(sessionId);
-        void this.pumpMany([]);
+        this.pumpMany([]);
         return;
       }
-      void this.pumpMany([sessionId]);
+      this.pumpMany([sessionId]);
       return;
     }
     if (event.type === "error" && event.data.fatal && !live?.turnActive) {
@@ -863,12 +1023,13 @@ export class SessionManager implements KennelApi {
     this.record(sessionId, event.type, event.data, event.raw);
   }
 
-  private async release(sessionId: string, state: SessionState, error: string | null): Promise<void> {
+  /** Drop the live agent and record the new state. The teardown itself runs in the background, bounded. */
+  private release(sessionId: string, state: SessionState, error: string | null): void {
     this.cancelIdleRelease(sessionId);
     const live = this.live.get(sessionId);
     this.live.delete(sessionId);
     this.db.setSandboxId(sessionId, null);
-    if (live) this.trackRelease(sessionId, this.releaseLive(live));
+    if (live) this.trackRelease(sessionId, this.releaseLive(live, true));
     this.db.setState(sessionId, state, error);
     this.record(sessionId, "status", { state, queueDepth: this.db.queueDepth(sessionId), detail: error }, undefined);
   }
@@ -889,9 +1050,41 @@ export class SessionManager implements KennelApi {
     if (pending) await pending.catch(() => undefined);
   }
 
-  private async releaseLive(live: LiveSession): Promise<void> {
-    await live.agent.close().catch(() => undefined);
-    await live.conn.release().catch(() => undefined);
+  /** Tear a live agent down. Every step is bounded, so this never hangs on a stuck sandbox. */
+  private async releaseLive(live: LiveSession, interrupt = false): Promise<void> {
+    const id = live.conn.sandboxId ?? "sandbox";
+    if (interrupt && live.turnActive && !live.provisioning) {
+      await this.sandboxCall(id, "interrupt", () => live.agent.interrupt()).catch(() => undefined);
+    }
+    await this.sandboxCall(id, "close", () => live.agent.close()).catch(() => undefined);
+    await this.sandboxCall(id, "release", () => live.conn.release()).catch(() => undefined);
+  }
+
+  /**
+   * Bound a call into a sandbox. Short calls (deliver, steer, interrupt, close,
+   * activity) use the RPC timeout; acquire, startAgent, provision, finish, and
+   * destroy cover several Modal and runner steps and get the slow bound.
+   * `onLate` cleans up a result that arrives after the timeout.
+   */
+  private sandboxCall<T>(sessionId: string, op: string, work: () => Promise<T>, opts: { slow?: boolean; onLate?: (late: T) => void } = {}): Promise<T> {
+    const fast = this.config.rpcTimeoutMs ?? DEFAULT_RPC_TIMEOUT_MS;
+    const slow = (this.config.rpcSlowTimeoutMs ?? DEFAULT_RPC_SLOW_TIMEOUT_MS) + 2 * (this.config.modalTimeoutMs ?? DEFAULT_MODAL_TIMEOUT_MS);
+    let promise: Promise<T>;
+    try {
+      promise = work();
+    } catch (err) {
+      return Promise.reject(err);
+    }
+    const onLate = opts.onLate;
+    return withTimeout(promise, opts.slow ? slow : fast, `sandbox ${op} for ${sessionId}`, () => {
+      console.error(`[kennel] sandbox ${op} for ${sessionId} timed out`);
+      if (onLate) promise.then(onLate, () => undefined);
+    });
+  }
+
+  private logFailure(label: string, err: unknown): void {
+    if (this.closed) return;
+    console.error(`[kennel] ${label} failed: ${errorMessage(err)}`);
   }
 
   private scheduleIdleRelease(sessionId: string, delayMs = this.config.sandboxIdleMs): void {
@@ -903,12 +1096,14 @@ export class SessionManager implements KennelApi {
       const probe = this.live.get(sessionId);
       let busy = 0;
       let processes: string[] = [];
-      if (probe && !probe.turnActive && probe.conn.activity) {
-        const activity = await probe.conn.activity().catch(() => ({ busy: 0, processes: [] as string[] }));
+      const activityOf = probe?.conn.activity?.bind(probe.conn);
+      if (probe && !probe.turnActive && activityOf) {
+        const activity = await this.sandboxCall(sessionId, "activity", activityOf).catch(() => ({ busy: 0, processes: [] as string[] }));
         busy = activity.busy;
         processes = activity.processes;
       }
-      await this.actor.run(async () => {
+      if (this.closed) return;
+      await this.actor.run(() => {
         const session = this.db.getSession(sessionId);
         const live = this.live.get(sessionId);
         if (!session || session.deletedAt || session.state !== "idle" || live?.turnActive) return;
@@ -922,7 +1117,7 @@ export class SessionManager implements KennelApi {
         }
         this.idleSince.delete(sessionId);
         this.live.delete(sessionId);
-        await this.releaseLive(live);
+        this.trackRelease(sessionId, this.releaseLive(live));
         this.db.setSandboxId(sessionId, null);
         this.record(
           sessionId,
@@ -930,13 +1125,16 @@ export class SessionManager implements KennelApi {
           { state: "idle", queueDepth: 0, sandbox: "released", ...(busy > 0 ? { busy, reason: "busy limit reached" } : {}) },
           undefined,
         );
-      });
+      }, `idleRelease:${sessionId}`);
+    };
+    const launch = () => {
+      run().catch((err: unknown) => this.logFailure(`idleRelease:${sessionId}`, err));
     };
     if (delayMs <= 0) {
-      void run();
+      launch();
       return;
     }
-    this.idleTimers.set(sessionId, setTimeout(() => void run(), delayMs));
+    this.idleTimers.set(sessionId, setTimeout(launch, delayMs));
   }
 
   private cancelIdleRelease(sessionId: string, keepIdleSince = false): void {
@@ -974,6 +1172,10 @@ export class SessionManager implements KennelApi {
     const recent = this.db.eventsAfter(sessionId, Math.max(0, latest - 80), 80, { includeRaw: false });
     return heuristicHit(finalAssistantText(recent));
   }
+}
+
+function errorMessage(err: unknown): string {
+  return err instanceof Error ? err.message : String(err);
 }
 
 /** How often a kept sandbox with background work is asked again. */

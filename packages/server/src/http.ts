@@ -43,7 +43,9 @@ async function handle(
       return;
     }
     if (method === "GET" && path === "/health") {
-      send(res, 200, { ok: true, service: "kennel" });
+      // Queue state only: labels carry session ids, never prompt text or secrets.
+      const { ok, ...queue } = manager.queueHealth();
+      send(res, ok ? 200 : 503, { ok, service: "kennel", queue });
       return;
     }
     if (method === "POST" && path === "/sessions") {

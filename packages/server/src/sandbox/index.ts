@@ -40,8 +40,17 @@ export async function createSandboxBackend(
         });
       }
     : undefined;
-  return new ModalSandboxBackend(host, config.modalSecret, catalog, {
-    fallbackImage: config.modalImage,
-    ...(rebuild ? { rebuild } : {}),
-  });
+  return new ModalSandboxBackend(
+    host,
+    config.modalSecret,
+    catalog,
+    {
+      fallbackImage: config.modalImage,
+      ...(rebuild ? { rebuild } : {}),
+    },
+    {
+      ...(config.rpcTimeoutMs ? { rpcMs: config.rpcTimeoutMs } : {}),
+      ...(config.rpcSlowTimeoutMs ? { rpcSlowMs: config.rpcSlowTimeoutMs } : {}),
+    },
+  );
 }

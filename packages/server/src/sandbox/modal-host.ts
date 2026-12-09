@@ -1,6 +1,7 @@
 import { createInterface } from "node:readline";
 import { Readable } from "node:stream";
 import type { KennelConfig } from "../config.js";
+import { DEFAULT_MODAL_TIMEOUT_MS, withTimeout } from "../timeout.js";
 import type { ModalHost, ModalOpenSpec, RunnerStdio } from "./types.js";
 
 /**
@@ -15,9 +16,12 @@ export async function connectModalHost(config: KennelConfig): Promise<ModalHost>
   const modal = new ModalClient();
   const environment = config.modalEnvironment;
   const envParams = environment ? { environment } : {};
-  const app = await modal.apps.fromName(config.modalApp, { createIfMissing: true, ...envParams });
-  const image = await modal.images.fromName(config.modalImage, envParams);
-  const secret = await modal.secrets.fromName(config.modalSecret, envParams);
+  // Every Modal call is bounded: a stuck control-plane call must fail, not hang a session forever.
+  const modalMs = config.modalTimeoutMs ?? DEFAULT_MODAL_TIMEOUT_MS;
+  const bounded = <T>(label: string, work: () => Promise<T>) => withTimeout(work, modalMs, `modal ${label}`);
+  const app = await bounded("apps.fromName", () => modal.apps.fromName(config.modalApp, { createIfMissing: true, ...envParams }));
+  const image = await bounded("images.fromName", () => modal.images.fromName(config.modalImage, envParams));
+  const secret = await bounded("secrets.fromName", () => modal.secrets.fromName(config.modalSecret, envParams));
   // Eval keys and other optional credentials live in their own Modal Secrets,
   // attached by name next to the agent secret. A missing one is skipped.
   const extraSecrets: Array<typeof secret> = [];
@@ -25,7 +29,7 @@ export async function connectModalHost(config: KennelConfig): Promise<ModalHost>
   for (const name of config.modalExtraSecrets) {
     if (name === config.modalSecret) continue;
     try {
-      extraSecrets.push(await modal.secrets.fromName(name, envParams));
+      extraSecrets.push(await bounded("secrets.fromName", () => modal.secrets.fromName(name, envParams)));
       attached.push(name);
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
@@ -40,11 +44,12 @@ export async function connectModalHost(config: KennelConfig): Promise<ModalHost>
 
   return {
     async open(spec: ModalOpenSpec): Promise<RunnerStdio> {
-      const volume = await openVolume(modal, spec.volumeName, envParams);
+      const volume = await bounded("volumes.fromName", () => openVolume(modal, spec.volumeName, envParams));
       let sandboxImage = image;
       if (spec.imageName && spec.imageName !== config.modalImage) {
         try {
-          sandboxImage = await modal.images.fromName(spec.imageName, envParams);
+          const imageName = spec.imageName;
+          sandboxImage = await bounded("images.fromName", () => modal.images.fromName(imageName, envParams));
         } catch (err) {
           const message = err instanceof Error ? err.message : String(err);
           console.error(`[kennel] env image ${spec.imageName} unavailable (${message}); using ${config.modalImage}`);
@@ -52,7 +57,7 @@ export async function connectModalHost(config: KennelConfig): Promise<ModalHost>
       }
       const name = `kennel-${spec.sessionId}`;
       try {
-        const existing = await modal.sandboxes.fromName(config.modalApp, name, envParams);
+        const existing = await bounded("sandboxes.fromName", () => modal.sandboxes.fromName(config.modalApp, name, envParams));
         await terminateAndWait(existing);
       } catch {
         // No running sandbox with this name.
@@ -73,8 +78,12 @@ export async function connectModalHost(config: KennelConfig): Promise<ModalHost>
       // "already in use". Retry for a short while instead of failing the session.
       let sandbox: Awaited<ReturnType<typeof modal.sandboxes.create>> | undefined;
       for (let attempt = 0; ; attempt++) {
+        const creating = modal.sandboxes.create(app, sandboxImage, createParams);
         try {
-          sandbox = await modal.sandboxes.create(app, sandboxImage, createParams);
+          sandbox = await withTimeout(creating, modalMs, "modal sandboxes.create", () => {
+            // A create that answers after we gave up must not leave a sandbox running.
+            creating.then((late) => terminateAndWait(late), () => undefined);
+          });
           break;
         } catch (err) {
           const message = err instanceof Error ? err.message : String(err);
@@ -83,12 +92,19 @@ export async function connectModalHost(config: KennelConfig): Promise<ModalHost>
         }
       }
       console.log(`[kennel] modal sandbox ${sandbox.sandboxId} volume ${spec.volumeName}`);
-      const proc = await sandbox.exec(["node", "/opt/kennel/packages/server/dist/runner.js"], {
-        stdout: "pipe",
-        stderr: "pipe",
-        mode: "text",
-        workdir: "/opt/kennel",
-        env: sandboxEnv(spec),
+      const created = sandbox;
+      const proc = await bounded("sandbox.exec", () =>
+        created.exec(["node", "/opt/kennel/packages/server/dist/runner.js"], {
+          stdout: "pipe",
+          stderr: "pipe",
+          mode: "text",
+          workdir: "/opt/kennel",
+          env: sandboxEnv(spec),
+        }),
+      ).catch(async (err: unknown) => {
+        // The runner never started: do not leave the sandbox running.
+        await terminateAndWait(created);
+        throw err;
       });
       const stderr = createInterface({ input: Readable.from(proc.stderr) });
       stderr.on("line", (line) => {
@@ -107,11 +123,11 @@ export async function connectModalHost(config: KennelConfig): Promise<ModalHost>
       };
     },
     async deleteVolume(volumeName: string) {
-      await modal.volumes.delete(volumeName, { allowMissing: true, ...envParams });
+      await bounded("volumes.delete", () => modal.volumes.delete(volumeName, { allowMissing: true, ...envParams }));
     },
     async imageExists(name: string) {
       try {
-        await modal.images.fromName(name, envParams);
+        await bounded("images.fromName", () => modal.images.fromName(name, envParams));
         return true;
       } catch {
         return false;

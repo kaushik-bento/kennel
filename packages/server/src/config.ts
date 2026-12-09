@@ -2,6 +2,7 @@ import { existsSync, mkdirSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import type { SandboxBackendKind, TriageMode } from "@kennel/core";
+import { DEFAULT_ACTION_TIMEOUT_MS, envMs, sandboxTimeoutsFromEnv } from "./timeout.js";
 
 export interface KennelConfig {
   token: string;
@@ -45,6 +46,16 @@ export interface KennelConfig {
   buildSecret?: string;
   /** Turns shorter than this many active minutes are not task samples. Default 1. Tests lower it so echo turns count. */
   estimateMinActiveMinutes?: number;
+  /** Runner RPC timeout for deliver/steer/interrupt/close/activity (KENNEL_RPC_TIMEOUT_MS, default 45s). */
+  rpcTimeoutMs?: number;
+  /** Runner RPC timeout for start/bootstrap/finish (KENNEL_RPC_SLOW_TIMEOUT_MS, default 120s). */
+  rpcSlowTimeoutMs?: number;
+  /** Modal sandbox create/exec/lookup timeout (KENNEL_MODAL_TIMEOUT_MS, default 60s). */
+  modalTimeoutMs?: number;
+  /** Actor watchdog: a session action running longer than this is failed (KENNEL_ACTION_TIMEOUT_MS, default 60s). */
+  actionTimeoutMs?: number;
+  /** /health reports DOWN when the running or oldest queued action is older than this. Defaults to actionTimeoutMs. */
+  healthMaxAgeMs?: number;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): KennelConfig {
@@ -113,6 +124,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): KennelConfig {
     triageMode,
     triageModel: env.KENNEL_TRIAGE_MODEL || "grok-4.3",
     envAutobuild: env.KENNEL_ENV_AUTOBUILD !== "0",
+    ...timeoutConfig(env),
   };
   if (env.KENNEL_BUILD_SECRET) config.buildSecret = env.KENNEL_BUILD_SECRET;
   const envDir = env.KENNEL_ENV_DIR
@@ -127,4 +139,14 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): KennelConfig {
   const modalEnvironment = env.KENNEL_MODAL_ENVIRONMENT || env.MODAL_ENVIRONMENT;
   if (modalEnvironment) config.modalEnvironment = modalEnvironment;
   return config;
+}
+
+function timeoutConfig(env: NodeJS.ProcessEnv): Pick<KennelConfig, "rpcTimeoutMs" | "rpcSlowTimeoutMs" | "modalTimeoutMs" | "actionTimeoutMs"> {
+  const sandbox = sandboxTimeoutsFromEnv(env);
+  return {
+    rpcTimeoutMs: sandbox.rpcMs,
+    rpcSlowTimeoutMs: sandbox.rpcSlowMs,
+    modalTimeoutMs: sandbox.modalMs,
+    actionTimeoutMs: envMs("KENNEL_ACTION_TIMEOUT_MS", DEFAULT_ACTION_TIMEOUT_MS, env),
+  };
 }
