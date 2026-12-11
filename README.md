@@ -150,7 +150,24 @@ Claude uses `permissionMode`, `allowedTools`, and `disallowedTools`. `bypassPerm
 
 Claude is given a copy of the process environment with the triage key and webhook URL removed. `CLAUDE_CODE_OAUTH_TOKEN` is the subscription token. `ANTHROPIC_API_KEY` is the API key. `CLAUDE_CODE_USE_VERTEX=1` selects Vertex. On startup, if both the OAuth token and the API key are set, kennel warns that the API key wins.
 
-If `model` is omitted on a Claude session, the adapter defaults to `opus` (the Agent SDK alias for the latest Opus). Set `KENNEL_CLAUDE_MODEL` in the runner environment to change that default, or pass `model` when creating the session.
+### Claude models
+
+Claude sessions run on **`claude-fable-5-2`** (Claude Fable 5.2, pinned by full ID, not the `fable` alias) unless the session sets `model`. **`claude-opus-5-5`** is the fallback. The control plane resolves both and sends them to the runner, so its environment decides for Modal sandboxes too:
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `KENNEL_CLAUDE_DEFAULT_MODEL` | `claude-fable-5-2` | Model for sessions without `model`. The old name `KENNEL_CLAUDE_MODEL` still works. |
+| `KENNEL_CLAUDE_FALLBACK_MODEL` | `claude-opus-5-5` | Fallback model. Empty or `none` turns fallback off. |
+| `KENNEL_CLAUDE_FALLBACK_COOLDOWN_MS` | `3600000` (1 h) | How long a session stays on the fallback after an exhaustion error with no reset time. |
+
+Fallback works in two layers:
+
+1. **Native.** The Agent SDK `fallbackModel` option (CLI `--fallback-model`) is set whenever the fallback differs from the session's model. Claude Code switches to it when the main model is overloaded or unavailable and tries the main model again at the start of the next turn.
+2. **Kennel.** If a turn still fails on the main model with a usage-limit, rate-limit (429), quota or overloaded (529) error, the adapter switches the same Claude session (`setModel`, same native session id) to the fallback, records a non-fatal `error` event with `data.modelFallback` (`from`, `to`, `until`, `reason`), and delivers the prompt again, once. The session stays on the fallback until the reset time from the rate-limit event, or for the cooldown when there is none; the first prompt after that goes back to the main model. The cooldown is shared by sessions in the same runner process. Other failures are reported as they are, and a failure on the fallback is not retried.
+
+`get_session` and `list_sessions` show `model` (what the session asked for), `effectiveModel` (what it runs on after defaults) and `fallbackModel`. `turn_completed` events carry `data.model`, and `data.modelFallback: true` when the turn was retried on the fallback.
+
+Auth does not change: subscription sessions still use `CLAUDE_CODE_OAUTH_TOKEN`. Fable 5.2 needs Claude Code 2.1.321 or newer; kennel runs the Claude Code bundled with `@anthropic-ai/claude-agent-sdk` (0.3.330 bundles 2.1.330).
 
 ## MCP and Grok Bot
 

@@ -3,12 +3,23 @@ import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { Options, SDKUserMessage } from "@anthropic-ai/claude-agent-sdk";
 import { agentEnv } from "../agent-env.js";
+import {
+  ModelCooldowns,
+  claudeModelConfig,
+  cooldownUntil,
+  isExhaustionError,
+  isExhaustionText,
+  resolveClaudeModels,
+  sameModel,
+} from "./claude-models.js";
 import type { AgentAdapter, AgentEvent, AgentStartOptions, RunningAgent } from "./types.js";
 
 export interface ClaudeQuery extends AsyncIterable<unknown> {
   interrupt(): Promise<unknown>;
   return?(value?: unknown): Promise<unknown>;
   close?(): void;
+  /** Streaming-input only. Switches the model for the following turns of the same Claude session. */
+  setModel?(model?: string): Promise<unknown>;
 }
 
 export interface ClaudeSdk {
@@ -28,6 +39,10 @@ export interface ClaudeMessage {
   errors?: string[];
   stop_reason?: string | null;
   terminal_reason?: string;
+  /** Set on assistant messages that carry an API error (SDKAssistantMessageError). */
+  error?: string;
+  /** rate_limit_event payload (claude.ai subscription limits). resetsAt is unix seconds. */
+  rate_limit_info?: { status?: string; resetsAt?: number; rateLimitType?: string };
   message?: { content?: unknown };
   event?: {
     type?: string;
@@ -96,7 +111,14 @@ function looksAborted(message: ClaudeMessage): boolean {
 export class ClaudeAdapter implements AgentAdapter {
   readonly kind = "claude" as const;
 
-  constructor(private readonly sdk?: ClaudeSdk) {}
+  /**
+   * @param cooldowns When each main model is exhausted until. Shared by every
+   *   session this adapter starts, because usage limits are per account.
+   */
+  constructor(
+    private readonly sdk?: ClaudeSdk,
+    private readonly cooldowns: ModelCooldowns = new ModelCooldowns(),
+  ) {}
 
   async start(options: AgentStartOptions): Promise<RunningAgent> {
     const sdk = this.sdk ?? (await loadClaudeSdk());
@@ -114,11 +136,18 @@ export class ClaudeAdapter implements AgentAdapter {
     const plugins = claudePluginDirs();
     if (plugins.length > 0) queryOptions.plugins = plugins.map((path) => ({ type: "local" as const, path }));
     if (options.nativeId) queryOptions.resume = options.nativeId;
-    // Alias "opus" is documented by the Agent SDK (e.g. 0.3.330) as latest Opus.
-    // The adapter runs inside kennel-runner (Modal image or local process), so this
-    // default applies even when the session row has model null. KENNEL_CLAUDE_MODEL
-    // overrides it when present in the runner environment.
-    queryOptions.model = options.model || process.env.KENNEL_CLAUDE_MODEL || "opus";
+    // The control plane normally passes the resolved model and fallback. When it
+    // does not (older control plane, direct use), resolve them from this process's
+    // environment: claude-fable-5-2 with claude-opus-5-5 as fallback by default.
+    const envModels = claudeModelConfig(process.env);
+    const resolved = resolveClaudeModels(options.model, envModels);
+    const primary = resolved.model;
+    const fallbackOption = options.fallbackModel === undefined ? resolved.fallbackModel : options.fallbackModel;
+    const fallback = fallbackOption && !sameModel(fallbackOption, primary) ? fallbackOption : null;
+    queryOptions.model = primary;
+    // Native fallback: Claude Code switches when the main model is overloaded or
+    // unavailable, and tries the main model again on the next turn.
+    if (fallback) queryOptions.fallbackModel = fallback;
     if (options.permissions.permissionMode) queryOptions.permissionMode = options.permissions.permissionMode;
     if (options.permissions.permissionMode === "bypassPermissions") {
       queryOptions.allowDangerouslySkipPermissions = true;
@@ -140,6 +169,19 @@ export class ClaudeAdapter implements AgentAdapter {
       emptyTimer: null,
       redeliver: (text) => bridge.push(userMessage(text, false)),
       emptyRetryMs: options.emptyRetryMs ?? EMPTY_TURN_RETRY_MS,
+      models: {
+        primary,
+        fallback,
+        current: primary,
+        cooldownMs: options.fallbackCooldownMs ?? envModels.fallbackCooldownMs,
+        cooldowns: this.cooldowns,
+        setModel: async (model) => {
+          if (!query.setModel) throw new Error("this Claude SDK cannot switch models mid-session");
+          await query.setModel(model);
+        },
+      },
+      fallbackRetried: false,
+      exhaustion: null,
     };
     void pumpClaude(query, options, state);
 
@@ -148,6 +190,9 @@ export class ClaudeAdapter implements AgentAdapter {
       async deliver(text: string) {
         state.lastText = text;
         state.emptyRetried = false;
+        state.fallbackRetried = false;
+        state.exhaustion = null;
+        await syncModel(state, options);
         bridge.push(userMessage(text, false));
       },
       async steer(text: string) {
@@ -187,6 +232,130 @@ interface ClaudeState {
   emptyTimer: NodeJS.Timeout | null;
   redeliver: (text: string) => void;
   emptyRetryMs: number;
+  models: ModelState;
+  /** The current prompt already moved to the fallback model once. */
+  fallbackRetried: boolean;
+  /** Exhaustion signals seen during the current turn. */
+  exhaustion: { resetsAt?: number } | null;
+}
+
+interface ModelState {
+  primary: string;
+  fallback: string | null;
+  /** Model the Claude session is on now. */
+  current: string;
+  cooldownMs: number;
+  cooldowns: ModelCooldowns;
+  setModel: (model: string) => Promise<void>;
+}
+
+function notice(options: AgentStartOptions, message: string, modelFallback: Record<string, unknown>): void {
+  options.onEvent({ type: "error", data: { message, stream: "kennel", modelFallback }, raw: { message } });
+}
+
+/**
+ * Before a new prompt: use the fallback while the main model is cooling down
+ * (possibly marked by another session), and go back to the main model once
+ * the cooldown is over.
+ */
+async function syncModel(state: ClaudeState, options: AgentStartOptions): Promise<void> {
+  const models = state.models;
+  if (!models.fallback) return;
+  const until = models.cooldowns.activeUntil(models.primary);
+  const want = until !== null ? models.fallback : models.primary;
+  if (sameModel(want, models.current)) return;
+  try {
+    await models.setModel(want);
+  } catch (err) {
+    notice(options, `could not switch model to ${want}: ${err instanceof Error ? err.message : String(err)}`, {
+      from: models.current,
+      to: want,
+      failed: true,
+    });
+    return;
+  }
+  const from = models.current;
+  models.current = want;
+  if (until !== null) {
+    notice(options, `${models.primary} is cooling down until ${new Date(until).toISOString()}; using ${want}`, {
+      from,
+      to: want,
+      until: new Date(until).toISOString(),
+    });
+  } else {
+    notice(options, `${models.primary} cooldown is over; switching back from ${from}`, { from, to: want, restored: true });
+  }
+}
+
+function assistantText(message: ClaudeMessage): string {
+  return contentBlocks(message)
+    .map((block) => (block.type === "text" && typeof block.text === "string" ? block.text : ""))
+    .join("\n");
+}
+
+/** Record signals that the main model is exhausted. Only acted on if the turn then fails. */
+function noteExhaustion(message: ClaudeMessage, state: ClaudeState): void {
+  if (message.type === "assistant" && message.error) {
+    if (isExhaustionError(message.error) || isExhaustionText(assistantText(message))) state.exhaustion ??= {};
+    return;
+  }
+  if (message.type === "rate_limit_event" && message.rate_limit_info?.status === "rejected") {
+    const resetsAt = message.rate_limit_info.resetsAt;
+    state.exhaustion = { ...(state.exhaustion ?? {}), ...(typeof resetsAt === "number" ? { resetsAt } : {}) };
+  }
+}
+
+function resultFailed(message: ClaudeMessage): boolean {
+  return Boolean(message.is_error) || (message.subtype !== undefined && message.subtype !== "success");
+}
+
+/**
+ * A failed turn on the main model caused by exhaustion (usage limit, rate
+ * limit, quota, overload) moves the session to the fallback model and delivers
+ * the same prompt again, at most once per prompt. Other failures, interrupts,
+ * steers and failures on the fallback model are reported as they are.
+ */
+function shouldFallBack(message: ClaudeMessage, state: ClaudeState): boolean {
+  const models = state.models;
+  if (message.type !== "result" || !resultFailed(message)) return false;
+  if (!models.fallback || !sameModel(models.current, models.primary)) return false;
+  if (state.fallbackRetried || state.lastText === null || state.closed) return false;
+  if (state.interruptRequested || state.steerSuppress > 0 || looksAborted(message)) return false;
+  if (state.exhaustion) return true;
+  return isExhaustionText(message.result) || (message.errors ?? []).some((error) => isExhaustionText(error));
+}
+
+function fallBack(message: ClaudeMessage, options: AgentStartOptions, state: ClaudeState): void {
+  const models = state.models;
+  const fallback = models.fallback!;
+  const text = state.lastText!;
+  const from = models.current;
+  const until = cooldownUntil(models.cooldowns.clock(), models.cooldownMs, state.exhaustion?.resetsAt);
+  models.cooldowns.mark(models.primary, until);
+  state.fallbackRetried = true;
+  state.exhaustion = null;
+  const reason = String(message.result ?? message.errors?.join("; ") ?? "model exhausted").slice(0, 300);
+  notice(
+    options,
+    `${from} is exhausted (${reason}); retrying this prompt on ${fallback} and staying on it until ${new Date(until).toISOString()}`,
+    { from, to: fallback, until: new Date(until).toISOString(), reason },
+  );
+  void (async () => {
+    try {
+      await models.setModel(fallback);
+      models.current = fallback;
+    } catch (err) {
+      const error = err instanceof Error ? err.message : String(err);
+      options.onEvent({
+        type: "turn_completed",
+        data: { status: "failed", error: `${reason}; switching to ${fallback} failed: ${error}`, model: from },
+        raw: message,
+      });
+      state.sawResult = true;
+      return;
+    }
+    if (!state.closed) state.redeliver(text);
+  })();
 }
 
 /**
@@ -250,8 +419,18 @@ async function pumpClaude(query: ClaudeQuery, options: AgentStartOptions, state:
         });
         continue;
       }
+      noteExhaustion(message, state);
+      if (shouldFallBack(message, state)) {
+        fallBack(message, options, state);
+        continue;
+      }
+      if (message.type === "result") state.exhaustion = null;
       for (const event of normalizeClaude(message, state)) {
-        if (event.type === "turn_completed") state.sawResult = true;
+        if (event.type === "turn_completed") {
+          state.sawResult = true;
+          event.data.model = state.models.current;
+          if (state.fallbackRetried) event.data.modelFallback = true;
+        }
         options.onEvent(event);
       }
     }

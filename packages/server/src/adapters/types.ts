@@ -12,6 +12,13 @@ export interface AgentStartOptions {
   cwd: string;
   nativeId: string | null;
   model?: string;
+  /**
+   * Claude: fallback model, already resolved by the control plane. Null disables
+   * fallback; undefined lets the adapter resolve it from its own environment.
+   */
+  fallbackModel?: string | null;
+  /** Claude: how long to stay on the fallback after an exhaustion error with no reset time. */
+  fallbackCooldownMs?: number;
   permissions: Permissions;
   onEvent: (event: AgentEvent) => void;
   onNativeId: (id: string) => void;

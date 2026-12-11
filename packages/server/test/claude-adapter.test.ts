@@ -187,8 +187,9 @@ describe("claude adapter", () => {
     await running.close();
   });
 
-  it("defaults to opus when no model is set, honors KENNEL_CLAUDE_MODEL, and keeps an explicit model", async () => {
+  it("defaults to claude-fable-5-2 when no model is set, honors KENNEL_CLAUDE_MODEL, and keeps an explicit model", async () => {
     const previous = process.env.KENNEL_CLAUDE_MODEL;
+    const previousDefault = process.env.KENNEL_CLAUDE_DEFAULT_MODEL;
     const start = async (model?: string) => {
       const seen: { options?: Options } = {};
       const adapter = new ClaudeAdapter(
@@ -211,13 +212,16 @@ describe("claude adapter", () => {
     };
     try {
       delete process.env.KENNEL_CLAUDE_MODEL;
-      assert.equal(await start(), "opus");
+      delete process.env.KENNEL_CLAUDE_DEFAULT_MODEL;
+      assert.equal(await start(), "claude-fable-5-2");
       process.env.KENNEL_CLAUDE_MODEL = "claude-haiku-4-5";
       assert.equal(await start(), "claude-haiku-4-5");
       assert.equal(await start("claude-sonnet-5-5"), "claude-sonnet-5-5");
     } finally {
       if (previous === undefined) delete process.env.KENNEL_CLAUDE_MODEL;
       else process.env.KENNEL_CLAUDE_MODEL = previous;
+      if (previousDefault === undefined) delete process.env.KENNEL_CLAUDE_DEFAULT_MODEL;
+      else process.env.KENNEL_CLAUDE_DEFAULT_MODEL = previousDefault;
     }
   });
 });

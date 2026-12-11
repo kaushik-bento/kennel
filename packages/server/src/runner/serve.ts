@@ -76,6 +76,10 @@ export async function serveRunner(
         cwd: worktreePath,
         nativeId: typeof params.nativeId === "string" ? params.nativeId : null,
         ...(typeof params.model === "string" ? { model: params.model } : {}),
+        ...(typeof params.fallbackModel === "string" || params.fallbackModel === null
+          ? { fallbackModel: params.fallbackModel as string | null }
+          : {}),
+        ...(typeof params.fallbackCooldownMs === "number" ? { fallbackCooldownMs: params.fallbackCooldownMs } : {}),
         permissions,
         ...(environment?.testingDoc ? { testingAddendum: environment.testingDoc } : {}),
         ...(environment ? { extraEnv: environment.env, stripEnv: environment.stripEnv } : {}),
