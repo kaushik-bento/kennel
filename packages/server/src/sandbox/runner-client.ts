@@ -67,6 +67,8 @@ export class RunnerConnection implements AgentConnection {
       kind: options.kind,
       nativeId: options.nativeId,
       model: options.model,
+      ...(options.fallbackModel !== undefined ? { fallbackModel: options.fallbackModel } : {}),
+      ...(options.fallbackCooldownMs !== undefined ? { fallbackCooldownMs: options.fallbackCooldownMs } : {}),
       permissions: options.permissions,
     });
     if (typeof result.nativeId === "string") options.onNativeId(result.nativeId);

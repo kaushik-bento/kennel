@@ -87,6 +87,11 @@ install -d -o root -g kennel -m 750 /etc/kennel
   write_env KENNEL_MODAL_EXTRA_SECRETS "${KENNEL_MODAL_EXTRA_SECRETS:-openai-eval-key,fish-audio-api-key}"
   write_env KENNEL_SANDBOX_IDLE_MS "${KENNEL_SANDBOX_IDLE_MS:-1800000}"
   write_env KENNEL_SANDBOX_BUSY_MAX_MS "${KENNEL_SANDBOX_BUSY_MAX_MS:-10800000}"
+  # Claude sessions without a model run on Fable 5.2 and fall back to Opus 5.5
+  # when Fable is overloaded or its usage is exhausted (README "Claude models").
+  write_env KENNEL_CLAUDE_DEFAULT_MODEL "${KENNEL_CLAUDE_DEFAULT_MODEL:-claude-fable-5-2}"
+  write_env KENNEL_CLAUDE_FALLBACK_MODEL "${KENNEL_CLAUDE_FALLBACK_MODEL-claude-opus-5-5}"
+  write_env KENNEL_CLAUDE_FALLBACK_COOLDOWN_MS "${KENNEL_CLAUDE_FALLBACK_COOLDOWN_MS:-3600000}"
   if url=$(fetch_secret kennel-public-url 2>/dev/null); then
     write_env KENNEL_PUBLIC_URL "$url"
   fi

@@ -48,7 +48,15 @@ export interface SessionView {
   state: SessionState;
   queueDepth: number;
   nativeSessionId: string | null;
+  /** Model the session asked for. Null means the agent's default. */
   model: string | null;
+  /**
+   * Model kennel starts the agent on: `model`, else the configured default
+   * (Claude: claude-fable-5-2). Null when the agent picks its own default (Codex).
+   */
+  effectiveModel: string | null;
+  /** Claude: model used when the main one is overloaded or exhausted. Null when none. */
+  fallbackModel: string | null;
   permissions: Permissions;
   error: string | null;
   backend: SandboxBackendKind;

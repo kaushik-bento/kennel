@@ -40,7 +40,8 @@ import {
   type SessionView,
   type SummaryView,
 } from "@kennel/core";
-import type { AgentEvent, RunningAgent } from "./adapters/types.js";
+import { type ClaudeModelConfig, claudeModelConfig, resolveClaudeModels } from "./adapters/claude-models.js";
+import type { AgentEvent, AgentStartOptions, RunningAgent } from "./adapters/types.js";
 import { Actor, type ActorStats } from "./actor.js";
 import { EventBus } from "./bus.js";
 import type { KennelConfig } from "./config.js";
@@ -629,6 +630,24 @@ export class SessionManager implements KennelApi {
     return { events, cursor: events.at(-1)?.id ?? after };
   }
 
+  private claudeModels(): ClaudeModelConfig {
+    return this.config.claudeModels ?? claudeModelConfig({});
+  }
+
+  private models(row: SessionRow): { effectiveModel: string | null; fallbackModel: string | null } {
+    if (row.agent !== "claude") return { effectiveModel: row.model, fallbackModel: null };
+    const resolved = resolveClaudeModels(row.model, this.claudeModels());
+    return { effectiveModel: resolved.model, fallbackModel: resolved.fallbackModel };
+  }
+
+  /** Claude gets the resolved model and fallback; other agents keep their own default when unset. */
+  private startModels(row: SessionRow): Pick<AgentStartOptions, "model" | "fallbackModel" | "fallbackCooldownMs"> {
+    if (row.agent !== "claude") return row.model ? { model: row.model } : {};
+    const config = this.claudeModels();
+    const resolved = resolveClaudeModels(row.model, config);
+    return { model: resolved.model, fallbackModel: resolved.fallbackModel, fallbackCooldownMs: config.fallbackCooldownMs };
+  }
+
   private require(id: string): SessionRow {
     const session = this.db.getSession(id);
     if (!session || session.deletedAt) throw new KennelError(404, `session not found: ${id}`);
@@ -647,6 +666,7 @@ export class SessionManager implements KennelApi {
       queueDepth: this.db.queueDepth(row.id),
       nativeSessionId: row.nativeSessionId,
       model: row.model,
+      ...this.models(row),
       permissions: row.permissions,
       error: row.error,
       backend: row.backend,
@@ -792,7 +812,7 @@ export class SessionManager implements KennelApi {
             kind: session.agent,
             cwd: session.worktreePath,
             nativeId: session.nativeSessionId,
-            ...(session.model ? { model: session.model } : {}),
+            ...this.startModels(session),
             permissions: session.permissions,
             onEvent: (event) => this.acceptAgentEvent(sessionId, event, placeholder),
             onNativeId: (nativeId) => {

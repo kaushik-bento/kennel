@@ -36,7 +36,7 @@ export function registerKennelTools(server: McpServer, api: KennelApi): void {
         repo: z.string().describe("Git URL or absolute path of a local checkout."),
         baseBranch: z.string().describe("Branch to start the worktree from, such as main."),
         agent: z.enum(["claude", "codex", "echo"]).describe("Which coding agent runs in the worktree."),
-        model: z.string().optional().describe("Optional model id passed through to the agent."),
+        model: z.string().optional().describe("Optional model id passed through to the agent. Claude defaults to claude-fable-5-2 with claude-opus-5-5 as fallback."),
         permissions: z
           .object({
             permissionMode: z
@@ -86,7 +86,7 @@ export function registerKennelTools(server: McpServer, api: KennelApi): void {
     {
       title: "Get session",
       description:
-        "Fetch one session by id, including state, queue depth, branch, worktree path, native session id, model, permissions, and the last error.",
+        "Fetch one session by id, including state, queue depth, branch, worktree path, native session id, model, effectiveModel (the model the agent runs on, after defaults), fallbackModel, permissions, and the last error.",
       inputSchema: z.object({
         sessionId: z.string().describe("Kennel session id returned by create_session."),
       }),

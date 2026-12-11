@@ -2,6 +2,7 @@ import { existsSync, mkdirSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import type { SandboxBackendKind, TriageMode } from "@kennel/core";
+import { type ClaudeModelConfig, claudeModelConfig } from "./adapters/claude-models.js";
 import { DEFAULT_ACTION_TIMEOUT_MS, envMs, sandboxTimeoutsFromEnv } from "./timeout.js";
 
 export interface KennelConfig {
@@ -34,6 +35,13 @@ export interface KennelConfig {
   /** idle: triage when the queue drains, on a failed/interrupted turn, or on a local heuristic. */
   triageMode: TriageMode;
   triageModel: string;
+  /**
+   * Claude default model, fallback and fallback cooldown (KENNEL_CLAUDE_DEFAULT_MODEL,
+   * KENNEL_CLAUDE_FALLBACK_MODEL, KENNEL_CLAUDE_FALLBACK_COOLDOWN_MS). Resolved here
+   * and sent to the runner, so the control plane's environment decides for Modal
+   * sandboxes too. Defaults: claude-fable-5-2, falling back to claude-opus-5-5.
+   */
+  claudeModels?: ClaudeModelConfig;
   /** Present only when XAI_API_KEY is set. Never logged and never sent to a sandbox. */
   xaiApiKey?: string;
   attentionWebhook?: string;
@@ -123,6 +131,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): KennelConfig {
     modalSandboxTimeoutMs,
     triageMode,
     triageModel: env.KENNEL_TRIAGE_MODEL || "grok-4.3",
+    claudeModels: claudeModelConfig(env),
     envAutobuild: env.KENNEL_ENV_AUTOBUILD !== "0",
     ...timeoutConfig(env),
   };
