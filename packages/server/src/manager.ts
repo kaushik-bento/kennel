@@ -981,6 +981,7 @@ export class SessionManager implements KennelApi {
         const message = String(event.data.error ?? "agent process exited");
         this.db.setState(sessionId, "error", message);
         this.record(sessionId, "status", { state: "error", detail: message }, undefined);
+        this.pumpMany([]);
         return;
       }
       if (live?.stopRequested) {
@@ -1018,6 +1019,7 @@ export class SessionManager implements KennelApi {
       this.db.setState(sessionId, "error", message);
       this.record(sessionId, "error", event.data, event.raw);
       this.record(sessionId, "status", { state: "error", detail: message }, undefined);
+      this.pumpMany([]);
       return;
     }
     this.record(sessionId, event.type, event.data, event.raw);

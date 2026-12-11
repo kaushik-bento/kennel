@@ -146,6 +146,7 @@ export class ClaudeAdapter implements AgentAdapter {
     return {
       nativeId: options.nativeId,
       async deliver(text: string) {
+        state.sawResult = false;
         state.lastText = text;
         state.emptyRetried = false;
         bridge.push(userMessage(text, false));
@@ -256,7 +257,7 @@ async function pumpClaude(query: ClaudeQuery, options: AgentStartOptions, state:
       }
     }
   } catch (err) {
-    if (state.sawResult) return;
+    if (state.closed || state.sawResult) return;
     const message = err instanceof Error ? err.message : String(err);
     options.onEvent({ type: "error", data: { message, fatal: true }, raw: { message } });
     options.onEvent({
