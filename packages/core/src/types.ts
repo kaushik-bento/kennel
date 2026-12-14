@@ -52,7 +52,7 @@ export interface SessionView {
   model: string | null;
   /**
    * Model kennel starts the agent on: `model`, else the configured default
-   * (Claude: claude-fable-5-2). Null when the agent picks its own default (Codex).
+   * (Claude: claude-opus-5-5). Null when the agent picks its own default (Codex).
    */
   effectiveModel: string | null;
   /** Claude: model used when the main one is overloaded or exhausted. Null when none. */

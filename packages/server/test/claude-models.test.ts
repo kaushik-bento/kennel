@@ -15,10 +15,10 @@ import { loadConfig } from "../src/config.js";
 import { startApp, waitFor } from "./helpers.js";
 
 describe("claude model config", () => {
-  it("defaults to claude-fable-5-2 with claude-opus-5-5 as fallback and a 1h cooldown", () => {
+  it("defaults to claude-opus-5-5 with claude-fable-5-2 as fallback and a 1h cooldown", () => {
     assert.deepEqual(claudeModelConfig({}), {
-      defaultModel: "claude-fable-5-2",
-      fallbackModel: "claude-opus-5-5",
+      defaultModel: "claude-opus-5-5",
+      fallbackModel: "claude-fable-5-2",
       fallbackCooldownMs: DEFAULT_CLAUDE_FALLBACK_COOLDOWN_MS,
     });
     assert.equal(DEFAULT_CLAUDE_FALLBACK_COOLDOWN_MS, 3_600_000);
@@ -39,17 +39,17 @@ describe("claude model config", () => {
 
   it("loadConfig carries the Claude model config", () => {
     const config = loadConfig({ KENNEL_TOKEN: "t", KENNEL_DATA_DIR: "/tmp/kennel-models-test", KENNEL_CLAUDE_FALLBACK_MODEL: "none" });
-    assert.equal(config.claudeModels?.defaultModel, "claude-fable-5-2");
+    assert.equal(config.claudeModels?.defaultModel, "claude-opus-5-5");
     assert.equal(config.claudeModels?.fallbackModel, null);
   });
 
   it("an explicit session model wins, and the fallback is dropped when it equals the model", () => {
     const config = claudeModelConfig({});
-    assert.deepEqual(resolveClaudeModels(null, config), { model: "claude-fable-5-2", fallbackModel: "claude-opus-5-5" });
-    assert.deepEqual(resolveClaudeModels("", config), { model: "claude-fable-5-2", fallbackModel: "claude-opus-5-5" });
-    assert.deepEqual(resolveClaudeModels("claude-sonnet-5-5", config), { model: "claude-sonnet-5-5", fallbackModel: "claude-opus-5-5" });
-    assert.deepEqual(resolveClaudeModels("claude-opus-5-5", config), { model: "claude-opus-5-5", fallbackModel: null });
-    assert.deepEqual(resolveClaudeModels("Claude-Opus-5-5", config), { model: "Claude-Opus-5-5", fallbackModel: null });
+    assert.deepEqual(resolveClaudeModels(null, config), { model: "claude-opus-5-5", fallbackModel: "claude-fable-5-2" });
+    assert.deepEqual(resolveClaudeModels("", config), { model: "claude-opus-5-5", fallbackModel: "claude-fable-5-2" });
+    assert.deepEqual(resolveClaudeModels("claude-sonnet-5-5", config), { model: "claude-sonnet-5-5", fallbackModel: "claude-fable-5-2" });
+    assert.deepEqual(resolveClaudeModels("claude-fable-5-2", config), { model: "claude-fable-5-2", fallbackModel: null });
+    assert.deepEqual(resolveClaudeModels("Claude-Fable-5-2", config), { model: "Claude-Fable-5-2", fallbackModel: null });
   });
 
   it("classifies exhaustion wording and leaves ordinary errors alone", () => {
@@ -224,12 +224,12 @@ describe("claude adapter models", () => {
       delete process.env.KENNEL_CLAUDE_DEFAULT_MODEL;
       delete process.env.KENNEL_CLAUDE_FALLBACK_MODEL;
       const a = await run(() => [ok()]);
-      assert.equal(a.seen.options?.model, "claude-fable-5-2");
-      assert.equal(a.seen.options?.fallbackModel, "claude-opus-5-5");
+      assert.equal(a.seen.options?.model, "claude-opus-5-5");
+      assert.equal(a.seen.options?.fallbackModel, "claude-fable-5-2");
       await a.close();
       const b = await run(() => [ok()], { model: "claude-sonnet-5-5" });
       assert.equal(b.seen.options?.model, "claude-sonnet-5-5");
-      assert.equal(b.seen.options?.fallbackModel, "claude-opus-5-5");
+      assert.equal(b.seen.options?.fallbackModel, "claude-fable-5-2");
       await b.close();
       process.env.KENNEL_CLAUDE_MODEL = "claude-haiku-5-5";
       const c = await run(() => [ok()]);
@@ -374,22 +374,22 @@ describe("session view models", () => {
     try {
       const plain = await app.api("POST", "/sessions", { repo: app.repo, baseBranch: "main", agent: "claude" });
       assert.equal(plain.body.model, null);
-      assert.equal(plain.body.effectiveModel, "claude-fable-5-2");
-      assert.equal(plain.body.fallbackModel, "claude-opus-5-5");
-      const pinned = await app.api("POST", "/sessions", { repo: app.repo, baseBranch: "main", agent: "claude", model: "claude-opus-5-5" });
-      assert.equal(pinned.body.effectiveModel, "claude-opus-5-5");
+      assert.equal(plain.body.effectiveModel, "claude-opus-5-5");
+      assert.equal(plain.body.fallbackModel, "claude-fable-5-2");
+      const pinned = await app.api("POST", "/sessions", { repo: app.repo, baseBranch: "main", agent: "claude", model: "claude-fable-5-2" });
+      assert.equal(pinned.body.effectiveModel, "claude-fable-5-2");
       assert.equal(pinned.body.fallbackModel, null);
       const echo = await app.api("POST", "/sessions", { repo: app.repo, baseBranch: "main", agent: "echo" });
       assert.equal(echo.body.effectiveModel, null);
       assert.equal(echo.body.fallbackModel, null);
       const listed = await app.api("GET", "/sessions");
       const byId = new Map((listed.body.sessions as Array<{ id: string; effectiveModel: string | null }>).map((s) => [s.id, s]));
-      assert.equal(byId.get(plain.body.id)?.effectiveModel, "claude-fable-5-2");
+      assert.equal(byId.get(plain.body.id)?.effectiveModel, "claude-opus-5-5");
 
       await app.api("POST", `/sessions/${plain.body.id}/prompts`, { text: "hi", mode: "queue" });
       await waitFor(async () => seen.length === 1);
-      assert.equal(seen[0]!.model, "claude-fable-5-2");
-      assert.equal(seen[0]!.fallbackModel, "claude-opus-5-5");
+      assert.equal(seen[0]!.model, "claude-opus-5-5");
+      assert.equal(seen[0]!.fallbackModel, "claude-fable-5-2");
     } finally {
       await app.stop();
     }

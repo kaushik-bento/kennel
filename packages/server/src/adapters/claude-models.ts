@@ -1,8 +1,9 @@
 /**
  * Default and fallback models for Claude sessions.
  *
- * Every Claude session runs on `claude-fable-5-2` (Claude Fable 5.2) unless the
- * session sets `model`. `claude-opus-5-5` is the fallback in two layers:
+ * Every Claude session runs on `claude-opus-5-5` (Claude Opus 5.5) unless the
+ * session sets `model`. `claude-fable-5-2` (Claude Fable 5.2) is the fallback in
+ * two layers:
  *
  * 1. Native: the Agent SDK `fallbackModel` option (CLI `--fallback-model`). Claude
  *    Code switches to it when the main model is overloaded or unavailable and
@@ -16,8 +17,8 @@
  * an alias is repointed.
  */
 
-export const DEFAULT_CLAUDE_MODEL = "claude-fable-5-2";
-export const DEFAULT_CLAUDE_FALLBACK_MODEL = "claude-opus-5-5";
+export const DEFAULT_CLAUDE_MODEL = "claude-opus-5-5";
+export const DEFAULT_CLAUDE_FALLBACK_MODEL = "claude-fable-5-2";
 /** How long to stay on the fallback when the error does not say when the limit resets. */
 export const DEFAULT_CLAUDE_FALLBACK_COOLDOWN_MS = 60 * 60 * 1000;
 

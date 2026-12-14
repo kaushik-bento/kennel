@@ -39,7 +39,7 @@ export interface KennelConfig {
    * Claude default model, fallback and fallback cooldown (KENNEL_CLAUDE_DEFAULT_MODEL,
    * KENNEL_CLAUDE_FALLBACK_MODEL, KENNEL_CLAUDE_FALLBACK_COOLDOWN_MS). Resolved here
    * and sent to the runner, so the control plane's environment decides for Modal
-   * sandboxes too. Defaults: claude-fable-5-2, falling back to claude-opus-5-5.
+   * sandboxes too. Defaults: claude-opus-5-5, falling back to claude-fable-5-2.
    */
   claudeModels?: ClaudeModelConfig;
   /** Present only when XAI_API_KEY is set. Never logged and never sent to a sandbox. */

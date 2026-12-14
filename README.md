@@ -152,12 +152,12 @@ Claude is given a copy of the process environment with the triage key and webhoo
 
 ### Claude models
 
-Claude sessions run on **`claude-fable-5-2`** (Claude Fable 5.2, pinned by full ID, not the `fable` alias) unless the session sets `model`. **`claude-opus-5-5`** is the fallback. The control plane resolves both and sends them to the runner, so its environment decides for Modal sandboxes too:
+Claude sessions run on **`claude-opus-5-5`** (Claude Opus 5.5, pinned by full ID, not the `opus` alias) unless the session sets `model`. **`claude-fable-5-2`** (Claude Fable 5.2) is the fallback. The control plane resolves both and sends them to the runner, so its environment decides for Modal sandboxes too:
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `KENNEL_CLAUDE_DEFAULT_MODEL` | `claude-fable-5-2` | Model for sessions without `model`. The old name `KENNEL_CLAUDE_MODEL` still works. |
-| `KENNEL_CLAUDE_FALLBACK_MODEL` | `claude-opus-5-5` | Fallback model. Empty or `none` turns fallback off. |
+| `KENNEL_CLAUDE_DEFAULT_MODEL` | `claude-opus-5-5` | Model for sessions without `model`. The old name `KENNEL_CLAUDE_MODEL` still works. |
+| `KENNEL_CLAUDE_FALLBACK_MODEL` | `claude-fable-5-2` | Fallback model. Empty or `none` turns fallback off. |
 | `KENNEL_CLAUDE_FALLBACK_COOLDOWN_MS` | `3600000` (1 h) | How long a session stays on the fallback after an exhaustion error with no reset time. |
 
 Fallback works in two layers:
@@ -167,7 +167,7 @@ Fallback works in two layers:
 
 `get_session` and `list_sessions` show `model` (what the session asked for), `effectiveModel` (what it runs on after defaults) and `fallbackModel`. `turn_completed` events carry `data.model`, and `data.modelFallback: true` when the turn was retried on the fallback.
 
-Auth does not change: subscription sessions still use `CLAUDE_CODE_OAUTH_TOKEN`. Fable 5.2 needs Claude Code 2.1.321 or newer; kennel runs the Claude Code bundled with `@anthropic-ai/claude-agent-sdk` (0.3.330 bundles 2.1.330).
+Auth does not change: subscription sessions still use `CLAUDE_CODE_OAUTH_TOKEN`. Fable 5.2, the fallback, needs Claude Code 2.1.321 or newer; kennel runs the Claude Code bundled with `@anthropic-ai/claude-agent-sdk` (0.3.330 bundles 2.1.330).
 
 ## MCP and Grok Bot
 
