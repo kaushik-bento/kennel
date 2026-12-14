@@ -138,7 +138,7 @@ export class ClaudeAdapter implements AgentAdapter {
     if (options.nativeId) queryOptions.resume = options.nativeId;
     // The control plane normally passes the resolved model and fallback. When it
     // does not (older control plane, direct use), resolve them from this process's
-    // environment: claude-fable-5-2 with claude-opus-5-5 as fallback by default.
+    // environment: claude-opus-5-5 with claude-fable-5-2 as fallback by default.
     const envModels = claudeModelConfig(process.env);
     const resolved = resolveClaudeModels(options.model, envModels);
     const primary = resolved.model;

@@ -36,7 +36,7 @@ export function registerKennelTools(server: McpServer, api: KennelApi): void {
         repo: z.string().describe("Git URL or absolute path of a local checkout."),
         baseBranch: z.string().describe("Branch to start the worktree from, such as main."),
         agent: z.enum(["claude", "codex", "echo"]).describe("Which coding agent runs in the worktree."),
-        model: z.string().optional().describe("Optional model id passed through to the agent. Claude defaults to claude-fable-5-2 with claude-opus-5-5 as fallback."),
+        model: z.string().optional().describe("Optional model id passed through to the agent. Claude defaults to claude-opus-5-5 with claude-fable-5-2 as fallback."),
         permissions: z
           .object({
             permissionMode: z
