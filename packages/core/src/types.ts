@@ -161,6 +161,25 @@ export interface PromptResult {
   delivery: "started" | "queued" | "steered";
   state: SessionState;
   queueDepth: number;
+  /**
+   * Time estimate for this prompt, already linked to it so its actual duration is recorded.
+   * null when no estimate could be made or none applies; estimateError then says why.
+   */
+  estimate: PromptEstimate | null;
+  estimateError?: string;
+}
+
+/** The estimate attached to a sent prompt. */
+export interface PromptEstimate {
+  estimateId: string;
+  p50Minutes: number;
+  p80Minutes: number;
+  /** When the prompt was sent plus p50Minutes, as an ISO timestamp. A queued prompt also waits for the prompts ahead of it. */
+  expectedFinishAt: string;
+  /** Number of comparable past tasks the estimate was drawn from. */
+  k: number;
+  /** auto: made by send_prompt. manual: an estimate from estimate_task, passed as estimateId or linked to the session beforehand. */
+  source: "auto" | "manual";
 }
 
 export interface FinishResult {
@@ -183,7 +202,12 @@ export interface CreateSessionInput {
   agent: AgentKind;
   permissions?: Permissions;
   model?: string;
+  /** Queue this prompt as soon as the session exists. Its estimate comes back in prompt.estimate. */
+  initialPrompt?: string;
 }
+
+/** A created session. prompt is set when initialPrompt was given and accepted; promptError when it was rejected. */
+export type CreateSessionResult = SessionView & { prompt?: PromptResult; promptError?: string };
 
 export interface SendPromptInput {
   text: string;
@@ -290,7 +314,7 @@ export interface EstimateBackfillResult {
  * Tool handlers and the stdio proxy speak this interface only.
  */
 export interface KennelApi {
-  createSession(input: CreateSessionInput): Promise<SessionView>;
+  createSession(input: CreateSessionInput): Promise<CreateSessionResult>;
   listSessions(): Promise<SessionView[]>;
   getSession(id: string): Promise<SessionView>;
   sendPrompt(id: string, input: SendPromptInput): Promise<PromptResult>;

@@ -622,6 +622,22 @@ export class KennelDb {
       .run(sessionId, promptId, new Date().toISOString(), id);
   }
 
+  /**
+   * The newest live estimate linked to this session without a prompt that no prompt has
+   * claimed yet: it belongs to the next prompt sent (see nextPromptSince).
+   */
+  pendingSessionEstimate(sessionId: string): string | null {
+    const row = this.db
+      .prepare(
+        `SELECT e.id FROM estimates e
+         WHERE e.source = 'live' AND e.session_id = ? AND e.prompt_id IS NULL
+           AND NOT EXISTS (SELECT 1 FROM prompts p WHERE p.session_id = e.session_id AND p.mode != 'steer' AND p.created_at >= e.created_at)
+         ORDER BY e.created_at DESC, e.id DESC LIMIT 1`,
+      )
+      .get(sessionId) as { id: string } | undefined;
+    return row?.id ?? null;
+  }
+
   setEstimatePrompt(id: string, promptId: string): void {
     this.db.prepare(`UPDATE estimates SET prompt_id = ? WHERE id = ? AND prompt_id IS NULL`).run(promptId, id);
   }

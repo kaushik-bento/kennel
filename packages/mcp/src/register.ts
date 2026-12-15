@@ -31,7 +31,7 @@ export function registerKennelTools(server: McpServer, api: KennelApi): void {
     {
       title: "Create session",
       description:
-        "Create a kennel coding session. Kennel clones repo (or reuses a local checkout), fetches it, and adds a git worktree on a new branch named kennel/<id>. Nothing runs until you send_prompt. agent is claude, codex, or echo. echo is a local fake that replays the prompt; use it only for demos and tests. permissions.permissionMode and allowedTools/disallowedTools configure Claude. permissions.sandbox (default workspace-write) and approvalPolicy (default never) configure Codex. Returns the session id, branch, worktree path, and state.",
+        "Create a kennel coding session. Kennel clones repo (or reuses a local checkout), fetches it, and adds a git worktree on a new branch named kennel/<id>. Nothing runs until you send_prompt, unless you pass initialPrompt, which is queued as soon as the session exists. agent is claude, codex, or echo. echo is a local fake that replays the prompt; use it only for demos and tests. permissions.permissionMode and allowedTools/disallowedTools configure Claude. permissions.sandbox (default workspace-write) and approvalPolicy (default never) configure Codex. Returns the session id, branch, worktree path, and state. With initialPrompt it also returns prompt: the send_prompt result, including the automatic time estimate (see send_prompt); if the prompt is rejected the session is still created and promptError says why.",
       inputSchema: z.object({
         repo: z.string().describe("Git URL or absolute path of a local checkout."),
         baseBranch: z.string().describe("Branch to start the worktree from, such as main."),
@@ -56,6 +56,11 @@ export function registerKennelTools(server: McpServer, api: KennelApi): void {
             networkAccess: z.boolean().optional().describe("Codex sandbox network access. Default true for workspace-write."),
           })
           .optional(),
+        initialPrompt: z
+          .string()
+          .min(1)
+          .optional()
+          .describe("Optional first instruction, queued right after the session is created. Saves a send_prompt call and returns its estimate."),
       }),
     },
     async (args) =>
@@ -66,6 +71,7 @@ export function registerKennelTools(server: McpServer, api: KennelApi): void {
           agent: args.agent,
           ...(args.model ? { model: args.model } : {}),
           ...(args.permissions ? { permissions: args.permissions } : {}),
+          ...(args.initialPrompt ? { initialPrompt: args.initialPrompt } : {}),
         }),
       ),
   );
@@ -99,7 +105,7 @@ export function registerKennelTools(server: McpServer, api: KennelApi): void {
     {
       title: "Send prompt",
       description:
-        "Send a user prompt to a session. mode=queue appends to the FIFO. If the session is idle and a concurrency slot is free, the turn starts immediately; otherwise the prompt waits and the session state becomes queued. mode=steer injects the text into the in-flight turn (Codex turn/steer, or a Claude priority-now user message) instead of waiting. If nothing is running, steer starts a turn the same way queue does. Stopped and error sessions reject prompts until resume.",
+        "Send a user prompt to a session. mode=queue appends to the FIFO. If the session is idle and a concurrency slot is free, the turn starts immediately; otherwise the prompt waits and the session state becomes queued. mode=steer injects the text into the in-flight turn (Codex turn/steer, or a Claude priority-now user message) instead of waiting. If nothing is running, steer starts a turn the same way queue does. Stopped and error sessions reject prompts until resume. Every queued or started prompt comes back with a time estimate, so you do not need to call estimate_task first: estimate holds estimateId, p50Minutes, p80Minutes, expectedFinishAt (send time plus p50, ISO; a queued prompt also waits for the ones ahead of it), k (comparable past tasks used), and source (auto, or manual when you passed estimateId or estimate_task already linked one to this session). The estimate is already linked to the prompt, so its real duration is recorded. estimate is null with estimateError when the estimator failed or for a steer into a running turn; the prompt is sent regardless.",
       inputSchema: z.object({
         sessionId: z.string(),
         text: z.string().describe("The instruction to give the coding agent."),
@@ -107,7 +113,7 @@ export function registerKennelTools(server: McpServer, api: KennelApi): void {
         estimateId: z
           .string()
           .optional()
-          .describe("estimateId from estimate_task. Links that estimate to this prompt so its real duration is recorded against it."),
+          .describe("Optional estimateId from estimate_task. Links that estimate to this prompt and returns it instead of making a new one. Not needed: an estimate is made automatically."),
       }),
     },
     async ({ sessionId, text, mode, estimateId }) =>
@@ -292,7 +298,7 @@ export function registerKennelTools(server: McpServer, api: KennelApi): void {
     {
       title: "Estimate task time",
       description:
-        "Estimate how long a coding-agent task will take before you send it, from Kennel's own history. Deterministic: no model call, and the same brief, repo, agent and history always give the same answer. Scores the brief with fixed features (item count, screens and files named, rebuild/redesign vs fix/remove verbs, UI vs backend, tests and e2e), finds the k most similar past prompts with BM25 text similarity plus weighted feature distance, and blends their real active durations (running to turn_completed, idle gaps removed, interrupted and errored turns excluded) with a fit on complexity. Returns p50Minutes, p80Minutes, a complexity score with the terms that drove it, and the matched past sessions as evidence. Every estimate is logged (brief hash and a redacted 80-character label only) and returns an estimateId; pass it to send_prompt, or link it with sessionId/promptId here or with link_estimate, so the real duration is tracked against it.",
+        "Estimate how long a coding-agent task will take, without sending it. send_prompt and create_session with initialPrompt already return an estimate automatically, so call this only to size a task you have not decided to send, or to pass a custom k. Estimates are made from Kennel's own history. Deterministic: no model call, and the same brief, repo, agent and history always give the same answer. Scores the brief with fixed features (item count, screens and files named, rebuild/redesign vs fix/remove verbs, UI vs backend, tests and e2e), finds the k most similar past prompts with BM25 text similarity plus weighted feature distance, and blends their real active durations (running to turn_completed, idle gaps removed, interrupted and errored turns excluded) with a fit on complexity. Returns p50Minutes, p80Minutes, a complexity score with the terms that drove it, and the matched past sessions as evidence. Every estimate is logged (brief hash and a redacted 80-character label only) and returns an estimateId; pass it to send_prompt (which then uses it instead of making its own), or link it with sessionId/promptId here or with link_estimate, so the real duration is tracked against it.",
       inputSchema: z.object({
         brief: z.string().min(1).describe("The task brief you are about to send to the agent."),
         repo: z.string().optional().describe("Repo URL or org/name. Past sessions on the same repo count more."),
@@ -323,7 +329,7 @@ export function registerKennelTools(server: McpServer, api: KennelApi): void {
     {
       title: "Link estimate",
       description:
-        "Link a logged estimate (estimateId from estimate_task) to the session and prompt it was for, so its real active duration and error are recorded once the turn completes. Without promptId, the next prompt sent to that session after the estimate was made is used. Unknown estimate, session or prompt ids fail with not found.",
+        "Manually link a logged estimate (estimateId from estimate_task) to the session and prompt it was for, so its real active duration and error are recorded once the turn completes. Estimates that send_prompt and create_session return are already linked; this is only for estimate_task results. Without promptId, the next prompt sent to that session after the estimate was made is used. Unknown estimate, session or prompt ids fail with not found.",
       inputSchema: z.object({
         estimateId: z.string(),
         sessionId: z.string(),

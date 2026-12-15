@@ -26,6 +26,7 @@ export const createSessionSchema = z
     agent: z.enum(AGENT_KINDS),
     permissions: permissionsSchema.optional(),
     model: z.string().min(1).optional(),
+    initialPrompt: z.string().min(1).optional(),
   })
   .strict();
 
