@@ -1,5 +1,6 @@
 import type {
   CreateSessionInput,
+  CreateSessionResult,
   DigestEntry,
   EventPage,
   EventQuery,
@@ -41,7 +42,7 @@ export class HttpKennelClient implements KennelApi {
     private readonly extraHeaders: Record<string, string> = {},
   ) {}
 
-  createSession(input: CreateSessionInput): Promise<SessionView> {
+  createSession(input: CreateSessionInput): Promise<CreateSessionResult> {
     return this.request("POST", "/sessions", input);
   }
 

@@ -15,7 +15,8 @@ function fakeApi(calls: Array<[string, unknown[]]>): KennelApi {
         if (prop === "estimateTask") return { estimateId: "est_1", p50Minutes: 10 };
         if (prop === "estimateAccuracy") return { rows: [], summary: {} };
         if (prop === "linkEstimate") return { id: args[0] };
-        if (prop === "sendPrompt") return { promptId: "p1" };
+        if (prop === "sendPrompt") return { promptId: "p1", estimate: { estimateId: "est_auto", p50Minutes: 10, p80Minutes: 15, expectedFinishAt: "2026-01-01T00:10:00.000Z", k: 3, source: "auto" } };
+        if (prop === "createSession") return { id: "s2", prompt: { promptId: "p2", estimate: null, estimateError: "estimator failed: boom" } };
         return {};
       };
     },
@@ -52,6 +53,31 @@ describe("estimate tools", () => {
 
       await client.callTool({ name: "send_prompt", arguments: { sessionId: "s1", text: "go", mode: "queue", estimateId: "est_1" } });
       assert.deepEqual(calls.at(-1), ["sendPrompt", ["s1", { text: "go", mode: "queue", estimateId: "est_1" }]]);
+    } finally {
+      await client.close();
+    }
+  });
+
+  it("passes initialPrompt through create_session and returns the automatic estimate", async () => {
+    const calls: Array<[string, unknown[]]> = [];
+    const client = await connect(fakeApi(calls));
+    try {
+      const sent = await client.callTool({ name: "send_prompt", arguments: { sessionId: "s1", text: "go", mode: "queue" } });
+      assert.deepEqual(calls.at(-1), ["sendPrompt", ["s1", { text: "go", mode: "queue" }]]);
+      const body = JSON.parse((sent.content as Array<{ text: string }>)[0]!.text);
+      assert.equal(body.estimate.estimateId, "est_auto");
+
+      const created = await client.callTool({
+        name: "create_session",
+        arguments: { repo: "/r", baseBranch: "main", agent: "echo", initialPrompt: "Fix it" },
+      });
+      assert.deepEqual(calls.at(-1), ["createSession", [{ repo: "/r", baseBranch: "main", agent: "echo", initialPrompt: "Fix it" }]]);
+      const session = JSON.parse((created.content as Array<{ text: string }>)[0]!.text);
+      assert.equal(session.prompt.estimate, null);
+      assert.equal(session.prompt.estimateError, "estimator failed: boom");
+
+      const tools = (await client.listTools()).tools;
+      assert.match(tools.find((tool) => tool.name === "send_prompt")!.description!, /time estimate/);
     } finally {
       await client.close();
     }

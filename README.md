@@ -206,6 +206,15 @@ curl -sS -H "Authorization: Bearer $KENNEL_TOKEN" -H "Content-Type: application/
   http://127.0.0.1:8787/estimate
 ```
 
+**Automatic estimates.** `send_prompt` / `POST /sessions/:id/prompts` run the same estimator on the prompt text with the session's repo and agent, log the estimate linked to the new prompt, and return it, so callers do not need to call `estimate_task` first:
+
+```json
+{"promptId": "...", "delivery": "started", "state": "running", "queueDepth": 0,
+ "estimate": {"estimateId": "est_...", "p50Minutes": 12, "p80Minutes": 20, "expectedFinishAt": "2026-12-15T10:12:00.000Z", "k": 5, "source": "auto"}}
+```
+
+`expectedFinishAt` is the send time plus p50; a queued prompt also waits for the prompts ahead of it. `k` is the number of comparable past tasks used. If you passed `estimateId`, or called `estimate_task` with this `sessionId` and no `promptId` beforehand, that estimate is linked and returned with `source: "manual"` and no second row is written. If the estimator fails the prompt is still sent, with `estimate: null` and a short `estimateError`; a steer into a running turn also gets `estimate: null`, because the running task keeps its own estimate. To keep sends fast, automatic estimates reuse a history snapshot up to 30 seconds old instead of rebuilding it on every event. `create_session` / `POST /sessions` accept `initialPrompt`, which is queued right after the session is created; the response then includes `prompt` (the send result with its estimate), or `promptError` if the prompt was rejected (the session still exists).
+
 `kennel-estimate` runs the same code from a shell against a server (GET requests only, except `backfill`) or a saved history file: `kennel-estimate history --out h.json`, `kennel-estimate loo --history h.json [--calibrate]` (leave-one-out error and p80 coverage), `kennel-estimate estimate "brief" --repo org/name --agent claude`, and `kennel-estimate backfill [--history h.json] [--replace]`. `kennel estimate <command>` is the same CLI.
 
 ### Estimate log
@@ -214,6 +223,7 @@ Every estimate Kennel returns is written to an `estimates` table (created on boo
 
 Link an estimate to the work it was for, in any of these ways:
 
+- automatically, by `send_prompt` / `POST /sessions/:id/prompts` (see above);
 - pass `estimateId` to `send_prompt` / `POST /sessions/:id/prompts` (a steer links to the task it joins);
 - pass `sessionId` (and optionally `promptId`) to `estimate_task` / `POST /estimate`;
 - `POST /estimates/:id/link {"sessionId": "...", "promptId": "..."}` or MCP `link_estimate`.

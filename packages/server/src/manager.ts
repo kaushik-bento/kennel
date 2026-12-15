@@ -34,7 +34,9 @@ import {
   type FlagView,
   type KennelApi,
   type KennelEvent,
+  type PromptEstimate,
   type PromptResult,
+  type CreateSessionResult,
   type SendPromptInput,
   type SessionState,
   type SessionView,
@@ -165,7 +167,19 @@ export class SessionManager implements KennelApi {
     ]);
   }
 
-  async createSession(input: CreateSessionInput): Promise<SessionView> {
+  async createSession(input: CreateSessionInput): Promise<CreateSessionResult> {
+    const session = await this.provisionSession(input);
+    if (!input.initialPrompt) return session;
+    // The session exists either way; a rejected first prompt is reported, not thrown, so the caller keeps the id.
+    try {
+      const prompt = await this.sendPrompt(session.id, { text: input.initialPrompt, mode: "queue" });
+      return { ...(await this.getSession(session.id)), prompt };
+    } catch (err) {
+      return { ...session, promptError: shortReason(err) };
+    }
+  }
+
+  private async provisionSession(input: CreateSessionInput): Promise<SessionView> {
     if (input.agent !== "claude" && input.agent !== "codex" && input.agent !== "echo") {
       throw new KennelError(400, `unknown agent: ${input.agent}`);
     }
@@ -226,6 +240,10 @@ export class SessionManager implements KennelApi {
   }
 
   async sendPrompt(id: string, input: SendPromptInput): Promise<PromptResult> {
+    const sentAt = new Date();
+    // Computed before the actor action so a history rebuild does not count against the action
+    // timeout; the row is written inside the actor once the prompt exists. A failure is a string.
+    const auto = input.estimateId ? null : this.autoEstimate(id, input);
     const outcome = await this.actor.run((): { result: PromptResult; steer?: LiveSession } => {
       const session = this.require(id);
       if (input.estimateId) this.requireLiveEstimate(input.estimateId);
@@ -244,7 +262,10 @@ export class SessionManager implements KennelApi {
         const prompt = this.insertPrompt(id, input.text, "steer", "done");
         // A steer joins the running task, so the estimate is measured against that task.
         if (input.estimateId) this.db.linkEstimate(input.estimateId, id, live.currentPromptId ?? prompt.id);
-        const result: PromptResult = { promptId: prompt.id, delivery: "steered", state: "running", queueDepth: this.db.queueDepth(id) };
+        const estimated: Pick<PromptResult, "estimate" | "estimateError"> = input.estimateId
+          ? { estimate: this.promptEstimate(input.estimateId, "manual", sentAt) }
+          : { estimate: null, estimateError: "steer joins the running turn, which keeps its own estimate" };
+        const result: PromptResult = { promptId: prompt.id, delivery: "steered", state: "running", queueDepth: this.db.queueDepth(id), ...estimated };
         if (live.provisioning) {
           live.pendingSteers.push(input.text);
           this.record(id, "status", { state: "running", queueDepth: this.db.queueDepth(id), steer: input.text, promptId: prompt.id }, undefined);
@@ -252,13 +273,24 @@ export class SessionManager implements KennelApi {
         }
         return { result, steer: live };
       }
+      // An estimate_task call with this sessionId and no promptId is waiting for this prompt; use it, not a second one.
+      const pending = input.estimateId ? null : this.db.pendingSessionEstimate(id);
       const prompt = this.insertPrompt(id, input.text, input.mode, "queued");
-      if (input.estimateId) this.db.linkEstimate(input.estimateId, id, prompt.id);
+      let estimated: Pick<PromptResult, "estimate" | "estimateError">;
+      if (input.estimateId) {
+        this.db.linkEstimate(input.estimateId, id, prompt.id);
+        estimated = { estimate: this.promptEstimate(input.estimateId, "manual", sentAt) };
+      } else if (pending) {
+        this.db.setEstimatePrompt(pending, prompt.id);
+        estimated = { estimate: this.promptEstimate(pending, "manual", sentAt) };
+      } else {
+        estimated = this.logAutoEstimate(auto, id, prompt.id, sentAt);
+      }
       if (plan.type === "enqueue") {
         if (session.state !== plan.state) this.db.setState(id, plan.state, null);
         this.record(id, "status", { state: plan.state, queueDepth: this.db.queueDepth(id), promptId: prompt.id }, undefined);
         return {
-          result: { promptId: prompt.id, delivery: "queued", state: plan.state, queueDepth: this.db.queueDepth(id) },
+          result: { promptId: prompt.id, delivery: "queued", state: plan.state, queueDepth: this.db.queueDepth(id), ...estimated },
         };
       }
       this.pumpMany([id]);
@@ -269,6 +301,7 @@ export class SessionManager implements KennelApi {
           delivery: updated.state === "running" ? "started" : "queued",
           state: updated.state,
           queueDepth: this.db.queueDepth(id),
+          ...estimated,
         },
       };
     }, `sendPrompt:${id}`);
@@ -280,6 +313,63 @@ export class SessionManager implements KennelApi {
       this.record(id, "status", { state: "running", queueDepth: this.db.queueDepth(id), steer: input.text, promptId: outcome.result.promptId }, undefined);
     }, `steered:${id}`);
     return { ...outcome.result, queueDepth: this.db.queueDepth(id) };
+  }
+
+  /**
+   * Run the estimate_task estimator on a prompt about to be sent. Never throws: a failure
+   * comes back as a short reason so the prompt still goes through. Returns null when no
+   * estimate applies (a steer into a running turn, or the session is missing and the send will 404).
+   */
+  private autoEstimate(id: string, input: SendPromptInput): { brief: string; repo: string | null; agent: string; estimate: TaskEstimate } | string | null {
+    try {
+      const session = this.db.getSession(id);
+      if (!session) return null;
+      if (input.mode === "steer" && this.live.get(id)?.turnActive) return null;
+      const estimate = this.historyForAutoEstimate().estimator.estimate({ brief: input.text, repo: session.repo, agent: session.agent });
+      return { brief: input.text, repo: normalizeRepo(session.repo), agent: session.agent, estimate };
+    } catch (err) {
+      return `estimator failed: ${shortReason(err)}`;
+    }
+  }
+
+  /** Log an auto estimate linked to its prompt. Never throws. */
+  private logAutoEstimate(
+    auto: ReturnType<SessionManager["autoEstimate"]>,
+    sessionId: string,
+    promptId: string,
+    sentAt: Date,
+  ): Pick<PromptResult, "estimate" | "estimateError"> {
+    if (auto === null) return { estimate: null, estimateError: "no estimate for this prompt" };
+    if (typeof auto === "string") return { estimate: null, estimateError: auto };
+    try {
+      const now = new Date().toISOString();
+      const row: EstimateInsert = {
+        ...estimateRow(`est_${createId()}`, now, "live", auto.brief, auto.repo, auto.agent, auto.estimate),
+        sessionId,
+        promptId,
+        linkedAt: now,
+      };
+      this.db.insertEstimate(row);
+      return { estimate: toPromptEstimate(row, "auto", sentAt) };
+    } catch (err) {
+      return { estimate: null, estimateError: `estimate log failed: ${shortReason(err)}` };
+    }
+  }
+
+  private promptEstimate(estimateId: string, source: PromptEstimate["source"], sentAt: Date): PromptEstimate | null {
+    const row = this.db.getEstimate(estimateId);
+    return row ? toPromptEstimate(row, source, sentAt) : null;
+  }
+
+  /**
+   * History for auto estimates. Every event changes the cache key, so with busy sessions
+   * estimate_task rebuilds on nearly every call. Sending a prompt reuses a snapshot up to
+   * AUTO_ESTIMATE_HISTORY_MAX_AGE_MS old instead; samples only change when turns finish.
+   */
+  private historyForAutoEstimate(): HistoryCache {
+    const cached = this.historyCache;
+    if (cached && Date.now() - cached.builtAt < AUTO_ESTIMATE_HISTORY_MAX_AGE_MS) return cached;
+    return this.history();
   }
 
   getEvents(id: string, opts: EventQuery): Promise<EventPage> {
@@ -336,7 +426,7 @@ export class SessionManager implements KennelApi {
     const samplesByPrompt = new Map(history.samples.map((sample) => [sample.promptId, sample]));
     const excludedByPrompt = new Map<string, string>();
     for (const turn of history.excluded) if (turn.promptId) excludedByPrompt.set(turn.promptId, turn.reason);
-    this.historyCache = { key, history, estimator: new TaskEstimator(history.samples), samplesByPrompt, excludedByPrompt };
+    this.historyCache = { key, builtAt: Date.now(), history, estimator: new TaskEstimator(history.samples), samplesByPrompt, excludedByPrompt };
     this.reconcileEstimates(this.historyCache);
     return this.historyCache;
   }
@@ -1212,10 +1302,33 @@ function eventReadOptions(opts: EventQuery): { limit: number; types?: EventQuery
 
 interface HistoryCache {
   key: number;
+  builtAt: number;
   history: TaskHistory;
   estimator: TaskEstimator;
   samplesByPrompt: Map<string, TaskSample>;
   excludedByPrompt: Map<string, string>;
+}
+
+const AUTO_ESTIMATE_HISTORY_MAX_AGE_MS = 30_000;
+
+function toPromptEstimate(
+  row: Pick<EstimateRecord, "id" | "p50Minutes" | "p80Minutes" | "comparables">,
+  source: PromptEstimate["source"],
+  sentAt: Date,
+): PromptEstimate {
+  return {
+    estimateId: row.id,
+    p50Minutes: row.p50Minutes,
+    p80Minutes: row.p80Minutes,
+    expectedFinishAt: new Date(sentAt.getTime() + row.p50Minutes * 60_000).toISOString(),
+    k: row.comparables.length,
+    source,
+  };
+}
+
+function shortReason(err: unknown): string {
+  const message = err instanceof Error ? err.message : String(err);
+  return message.length > 120 ? `${message.slice(0, 117)}...` : message;
 }
 
 function estimateRow(
